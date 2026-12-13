@@ -7,7 +7,7 @@ import {
   signInAnonymously, sendPasswordResetEmail, setPersistence, browserLocalPersistence,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs,
+  initializeFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js";
 
@@ -21,7 +21,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 auth.languageCode = "ko"; // Google 로그인 창과 메일을 한국어로
 setPersistence(auth, browserLocalPersistence).catch(() => {}); // 한 번 로그인하면 계속 유지
-const fs = getFirestore(app);
+const fs = initializeFirestore(app, { ignoreUndefinedProperties: true }); // 빈 값이 있어도 저장되게
 
 // 스냅샷을 페이지가 쓰는 모양으로 바꿔요.
 const wrapDoc = (s) => ({
