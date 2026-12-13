@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>포켓룸</title>
+<title>Sangdodae Valley</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -23,15 +23,15 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
 .top p{margin:0;color:var(--mute);font-size:15px;flex-basis:100%}
 .pill{font:400 20px Jua,sans-serif;background:var(--card);padding:6px 14px;border-radius:999px;box-shadow:0 3px 0 #2b234022}
 </style>
-<header class="top"><h1>포켓룸</h1><span class="pill" id="coinTop"></span><p>아바타를 꾸미고, 가구를 끌어다 내 방을 채워 보세요</p></header>
+<header class="top"><h1>Sangdodae Valley</h1><span class="pill" id="coinTop"></span><p>아바타를 꾸미고, 가구를 끌어다 내 방을 채워 보세요</p></header>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="login" class="join" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="jcard"><h2 id="lt">포켓룸</h2><p class="note">로그인하면 내 방이 저장되고 다른 생도 방을 구경할 수 있어요.</p>
+<div id="login" class="join" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="jcard"><h2 id="lt">Sangdodae Valley</h2><p class="note">로그인하면 내 방이 저장되고 다른 생도 방을 구경할 수 있어요.</p>
   <button class="btn" id="gLogin" style="width:100%;margin:10px 0 4px">Google 계정으로 시작하기</button>
   <p class="note" style="text-align:center">또는 이메일로</p>
   <form id="eForm"><label>이메일<input id="em" type="email" autocomplete="email" required></label><label>비밀번호 (6자 이상)<input id="pw" type="password" autocomplete="current-password" minlength="6" required></label>
   <div class="row"><button class="btn" data-m="in" style="flex:1">로그인</button><button class="btn g" data-m="up" style="flex:1">회원가입</button></div></form>
   <p class="note" id="lerr" role="alert" style="color:#e0436f"></p></div></div>
-<div id="join" class="join" hidden role="dialog" aria-modal="true" aria-labelledby="jt"><form id="joinF" class="jcard"><h2 id="jt">포켓룸 가입</h2><p class="note" id="joinNote"></p>
+<div id="join" class="join" hidden role="dialog" aria-modal="true" aria-labelledby="jt"><form id="joinF" class="jcard"><h2 id="jt">Sangdodae Valley 가입</h2><p class="note" id="joinNote"></p>
   <label>이름<input id="jn" maxlength="10" required autocomplete="off"></label><label>교번<input id="jnum" maxlength="12" inputmode="numeric" required autocomplete="off"></label>
   <label>학과<input id="jdept" maxlength="20" required autocomplete="off" placeholder="예: 국제관계학과"></label><label>중대<input id="jco" maxlength="12" required autocomplete="off" placeholder="예: 3중대"></label>
   <button class="btn" style="width:100%">가입하기</button></form></div>
