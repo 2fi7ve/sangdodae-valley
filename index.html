@@ -139,7 +139,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
   </div>
   <div id="p-fu" role="tabpanel" hidden>
     <div class="grp"><h3>눌러서 방에 놓기</h3><div class="furn" id="furn"></div></div>
-    <div class="grp row"><button class="btn g" id="clear">가구 모두 치우기</button><button class="btn g" id="reset">빈 방으로</button></div>
+    <div class="grp row"><button class="btn g" id="clear">가구 모두 가방에 넣기</button><button class="btn g" id="reset">빈 방으로</button></div>
   </div>
 </section>
 </main>
@@ -459,16 +459,22 @@ const obj=id=>id==='me'?S.me:S.items.find(i=>String(i.id)===id);
 const szc=o=>`<span class="szc"><button class="btn g" data-act="smaller" aria-label="작게">−</button><span>${Math.round((o.s||1)*100)}%</span><button class="btn g" data-act="bigger" aria-label="크게">+</button></span>`;
 function bar(){
   const o=sel&&obj(sel);
-  $('#bar').innerHTML=!o?`<span>가구나 아바타를 끌어서 옮겨 보세요. 누르면 선택돼요.</span>`:sel==='me'?`<b>${esc(S.name||'나')}</b>${szc(S.me)}<button class="btn g" data-act="flip">좌우 반전</button><button class="btn" data-act="edit">아바타 꾸미기</button>`:
+  $('#bar').innerHTML=!o?`<span>가구나 아바타를 끌어서 옮겨 보세요. 누른 뒤 두 손가락을 벌리거나 오므리면 크기가 바뀌어요.</span>`:sel==='me'?`<b>${esc(S.name||'나')}</b>${szc(S.me)}<button class="btn g" data-act="flip">좌우 반전</button><button class="btn" data-act="edit">아바타 꾸미기</button>`:
    `<b>${NAMES[o.t]}</b>${szc(o)}<span class="szc"><button class="btn g" data-act="rotL" aria-label="왼쪽으로 돌리기">↺</button><span>${ang(o)}°</span><button class="btn g" data-act="rotR" aria-label="오른쪽으로 돌리기">↻</button></span><button class="btn g" data-act="color">색 바꾸기</button><button class="btn" data-act="del">빼기</button>`;
 }
 const svg=$('#room');
 function world(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse()),a=q.x-200,b=2*(q.y-200);return[(a+b)/2,(b-a)/2]}
 const clamp=v=>Math.max(12,Math.min(158,v));
-svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if(nb&&!VIS){visit(nb.dataset.nb);return}if(VIS)return;const g=e.target.closest('[data-id]');if(!g){sel=null;render();return}
-  sel=g.dataset.id;const o=obj(sel),[x,y]=world(e);drag={dx:o.x-x,dy:o.y-y};svg.setPointerCapture(e.pointerId);render()});
-svg.addEventListener('pointermove',e=>{if(!drag)return;const o=obj(sel),[x,y]=world(e);o.x=clamp(x+drag.dx);o.y=clamp(y+drag.dy);render()});
-const end=()=>{if(drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+const PT=new Map();let pinch=null;const pdist=()=>{const[a,b]=[...PT.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if(nb&&!VIS&&!PT.size){visit(nb.dataset.nb);return}if(VIS)return;
+  PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(er){}
+  if(PT.size===2&&sel){const o=obj(sel);if(o){pinch={d0:pdist(),s0:o.s||1};drag=null;return}}
+  if(PT.size>1)return;const g=e.target.closest('[data-id]');if(!g){sel=null;render();return}
+  sel=g.dataset.id;const o=obj(sel),[x,y]=world(e);drag={dx:o.x-x,dy:o.y-y};render()});
+svg.addEventListener('wheel',e=>{if(VIS||!sel)return;const o=obj(sel);if(!o)return;e.preventDefault();o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)*(e.deltaY<0?1.06:1/1.06)))*100)/100;render();clearTimeout(wT);wT=setTimeout(save,400)},{passive:false});let wT;
+svg.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);o.x=clamp(x+drag.dx);o.y=clamp(y+drag.dy);render()});
+const end=e=>{PT.delete(e.pointerId);if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 
 /* ---------- panels and shop ---------- */
 const EXTRA={hair:[['pony','포니테일'],['twin','양갈래']],acc:[['sun','선글라스'],['ribbon','리본'],['catband','고양이 귀'],['crown','왕관']],pose:[],
@@ -502,12 +508,12 @@ function buildPanels(){
   $('#avOpts').innerHTML=grp('캐릭터',chips('av.sex',SEX))+grp('포즈',chips('av.pose',own('pose',BPOSE)))+grp('피부',sws('av.skin',SKIN))+grp('헤어',chips('av.hair',own('hair',HAIRS)))+grp('헤어 색',sws('av.hairC',HAIRC))+`<div class="grp"><button class="btn g" id="faceBtn" aria-expanded="${faceOpen}" aria-controls="faceBox">${faceOpen?'표정 편집 닫기':'표정 편집'}</button></div><div id="faceBox" ${faceOpen?'':'hidden'}>`+grp('표정 프리셋',`<div class="row">${Object.keys(PRESET).map(k=>`<button class="chip" data-preset="${k}">${k}</button>`).join('')}</div>`)+grp('눈썹',chips('av.brow',BROWS))+grp('눈',chips('av.eyes',EYES))+grp('입',chips('av.mouth',MOUTH))+grp('볼터치',chips('av.blush',BLUSH))+grp('표정 효과',chips('av.fx',FX))+'</div>'+grp('제복',chips('av.outfit',UNIF))+grp('모자·헬멧',chips('av.hat',HAT))+grp('비행 장비',`<div class="row">${GEAR.map(([v,t])=>`<button class="chip" data-g="${v}">${t}</button>`).join('')}</div>`)+grp('액세서리',chips('av.acc',own('acc',ACC)));
   $('#rmOpts').innerHTML=grp('배경',sws('room.bg',BG))+grp('벽지 색',sws('room.wall',WALL))+grp('벽지 무늬',chips('room.pat',own('pat',PAT)))+grp('바닥',chips('room.floor',own('floor',FLOOR)))+grp('바닥 색',sws('room.floorC',FLOORC))+
     grp('벽 장식',`<div class="row">${own('deco',DECO).map(([v,t])=>`<button class="chip" data-t="${v}">${t}</button>`).join('')}</div>`)+grp('벽 장식 크기','<div id="dsz"></div>')+grp('조명',`<div class="row"><button class="chip" id="night">밤 모드</button></div>`);
-  const fl=BASEF.concat(EXTRA.furn.filter(([v])=>has('furn:'+v)).map(([v])=>v));
-  $('#furn').innerHTML=fl.length?fl.map(t=>`<button data-add="${t}">${mini(t,FURN[defC(t)])}${NAMES[t]}</button>`).join(''):'<p class="note" style="grid-column:1/-1">아직 가진 가구가 없어요. 상점 탭에서 사면 여기에 생겨요.</p><button class="btn" data-goshop="1" style="grid-column:1/-1">상점으로 가기</button>';
+  const inv=S.inv||{},fl=EXTRA.furn.map(([v])=>v).filter(v=>inv[v]>0);
+  $('#furn').innerHTML=fl.length?fl.map(t=>`<button data-add="${t}">${mini(t,FURN[defC(t)])}${NAMES[t]}<span class="price own">${inv[t]}개 남음</span></button>`).join(''):'<p class="note" style="grid-column:1/-1">놓을 수 있는 가구가 없어요. 상점에서 사면 여기에 생겨요. 방에서 뺀 가구도 여기로 돌아와요.</p><button class="btn" data-goshop="1" style="grid-column:1/-1">상점으로 가기</button>';
 }
 function buildShop(){
-  $('#shop').innerHTML=CATS.map(([h,ks])=>grp(h,`<div class="furn">${ks.flatMap(k=>EXTRA[k].map(([v,t])=>{const id=k+':'+v,o=has(id);
-    return`<button data-buy="${id}" ${o?'aria-disabled="true"':''}>${preview(id)}${t}<span class="price${o?' own':''}">${o?'보유 중':PRICE[id]+' 코인'}</span></button>`})).join('')}</div>`)).join('');
+  $('#shop').innerHTML=CATS.map(([h,ks])=>grp(h,`<div class="furn">${ks.flatMap(k=>EXTRA[k].map(([v,t])=>{const id=k+':'+v,f=k==='furn',o=!f&&has(id),n=f?((S.inv||{})[v]||0):0;
+    return`<button data-buy="${id}" ${o?'aria-disabled="true"':''}>${preview(id)}${t}<span class="price${o?' own':''}">${o?'보유 중':PRICE[id]+' 코인'}</span>${n?`<span class="price own">가방에 ${n}개</span>`:''}</button>`})).join('')}</div>`)).join('');
   const got=S.daily===today();$('#daily').textContent=got?'오늘 출석 보상 받음':'출석 보상 +100';$('#daily').disabled=got;
 }
 let mf='전체';
@@ -530,6 +536,7 @@ let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('
 const refresh=()=>{render();sync();save()};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let resetArm=false;
+const bag=list=>{const inv=S.inv||(S.inv={});for(const i of list)if(Object.hasOwn(NAMES,i.t))inv[i.t]=(inv[i.t]||0)+1;buildPanels()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.visit){visit(d.visit);return}
   if(d.nbadd){const nb=S.nb||(S.nb=[]);if(nb.includes(d.nbadd))return;if(nb.length>=2)return toast('이웃은 양옆에 2명까지 붙일 수 있어요');const v=RES[d.nbadd];if(v)NBD[d.nbadd]=v;nb.push(d.nbadd);watchNb();b.disabled=true;b.textContent='이웃';save();render();renderNb();toast(`${String((v&&(v.name||v.nick))||'이웃')}님 방을 옆에 붙였어요`);return}
@@ -546,20 +553,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     if(+d.ed>0&&tot>=MCAP[m.t])return toast(`${m.t}은 ${MCAP[m.t]}개까지 달 수 있어요`);eq[m.id]=Math.max(0,(eq[m.id]||0)+ +d.ed);refresh();return}
   if(d.t){S.room.deco[d.t]=!S.room.deco[d.t];refresh();return}
   if(d.tab){document.querySelectorAll('[data-tab]').forEach(t=>{t.setAttribute('aria-selected',t===b);$('#p-'+t.dataset.tab).hidden=t!==b});return}
-  if(d.buy){const id=d.buy,[k]=id.split(':'),n=EXTRA[k].find(([v])=>k+':'+v===id)[1];if(has(id))return toast(`${n}은(는) 이미 가지고 있어요`);
+  if(d.buy){const id=d.buy,[k]=id.split(':'),n=EXTRA[k].find(([v])=>k+':'+v===id)[1],isF=k==='furn';if(!isF&&has(id))return toast(`${n}은(는) 이미 가지고 있어요`);
     if(S.coins<PRICE[id])return toast(`코인이 ${PRICE[id]-S.coins}개 모자라요. 출석 보상을 받아 보세요`);
-    S.coins-=PRICE[id];S.owned.push(id);buildPanels();refresh();toast(`${n} 구매 완료! ${WHERE[k]}에서 쓸 수 있어요`);return}
-  if(d.add){if(S.items.length>=30)return toast('가구는 30개까지 놓을 수 있어요');const it={id:Date.now(),t:d.add,x:85+Math.random()*30-15,y:85+Math.random()*30-15,c:defC(d.add),r:0};S.items.push(it);sel=String(it.id);refresh();$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'});return}
-  if(d.act){const o=obj(sel);if(d.act==='smaller'||d.act==='bigger'){o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)+(d.act==='bigger'?.1:-.1)))*10)/10}if(d.act==='rotR'||d.act==='rotL'){o.a=(ang(o)+(d.act==='rotR'?15:345))%360;delete o.r}if(d.act==='flip')o.f=!o.f;if(d.act==='color')o.c=(o.c+1)%FURN.length;if(d.act==='del'){S.items=S.items.filter(i=>i!==o);sel=null}
+    S.coins-=PRICE[id];if(isF){const inv=S.inv||(S.inv={}),t=id.slice(5);inv[t]=(inv[t]||0)+1;buildPanels();refresh();toast(`${n} 1개 구매! 가구 탭에서 놓을 수 있어요 (가방에 ${inv[t]}개)`);return}S.owned.push(id);buildPanels();refresh();toast(`${n} 구매 완료! ${WHERE[k]}에서 쓸 수 있어요`);return}
+  if(d.add){const inv=S.inv||(S.inv={});if(!(inv[d.add]>0))return toast('가방에 남은 가구가 없어요. 상점에서 더 사 주세요');if(S.items.length>=30)return toast('가구는 30개까지 놓을 수 있어요');inv[d.add]--;const it={id:Date.now(),t:d.add,x:85+Math.random()*30-15,y:85+Math.random()*30-15,c:defC(d.add),r:0};S.items.push(it);sel=String(it.id);buildPanels();refresh();$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  if(d.act){const o=obj(sel);if(d.act==='smaller'||d.act==='bigger'){o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)+(d.act==='bigger'?.1:-.1)))*10)/10}if(d.act==='rotR'||d.act==='rotL'){o.a=(ang(o)+(d.act==='rotR'?15:345))%360;delete o.r}if(d.act==='flip')o.f=!o.f;if(d.act==='color')o.c=(o.c+1)%FURN.length;if(d.act==='del'){S.items=S.items.filter(i=>i!==o);sel=null;bag([o]);toast(`${NAMES[o.t]}을(를) 가방에 넣었어요`)}
     if(d.act==='edit'){$('[data-tab=av]').click();$('.panel').scrollIntoView({behavior:'smooth',block:'start'})}refresh();return}
   if(b.id==='daily'&&S.daily!==today()){S.daily=today();S.coins+=100;refresh();toast('출석 보상 100코인을 받았어요')}
   if(b.id==='unequip'){S.eq={};refresh();toast('약장과 휘장을 모두 뗐어요')}
   if(b.id==='logout'){window.PRAUTH&&PRAUTH.out().then(()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()});return}
   if(b.id==='night'){S.room.night=!S.room.night;refresh()}
   if(b.id==='rand'){Object.assign(S.av,{skin:Math.floor(Math.random()*5),hair:pick(own('hair',HAIRS))[0],hairC:Math.floor(Math.random()*8),eyes:pick(EYES)[0],mouth:pick(MOUTH)[0],brow:pick(BROWS)[0],blush:pick(BLUSH)[0],fx:pick(FX)[0],outfit:pick(UNIF)[0],top:Math.floor(Math.random()*8),bottom:Math.floor(Math.random()*8),acc:pick(own('acc',ACC))[0],pose:pick(own('pose',BPOSE))[0]});refresh()}
-  if(b.id==='clear'){S.items=[];sel=null;refresh()}
+  if(b.id==='clear'){bag(S.items);S.items=[];sel=null;refresh();toast('가구를 모두 가방에 넣었어요')}
   if(b.id==='reset'){if(!resetArm){resetArm=true;b.textContent='한 번 더 누르면 빈 방으로';setTimeout(()=>{resetArm=false;b.textContent='빈 방으로'},3000);return}
-    S.room=clone(DEF.room);S.items=clone(DEF.items);S.me=clone(DEF.me);sel=null;resetArm=false;b.textContent='빈 방으로';refresh()}
+    bag(S.items);S.room=clone(DEF.room);S.items=clone(DEF.items);S.me=clone(DEF.me);sel=null;resetArm=false;b.textContent='빈 방으로';refresh()}
 });
 $('#nm').addEventListener('input',e=>{S.name=e.target.value;render();save()});
 for(const[id,k]of[['cn','name'],['cnum','num'],['cdept','dept'],['cco','co']])$('#'+id).addEventListener('input',e=>{const v=e.target.value.trim();(S.card||(S.card={}))[k]=v;if(S.member&&v){S.member[k]=v;clearTimeout(memT);memT=setTimeout(putMember,1500)}render();save()});
@@ -628,14 +635,14 @@ const joinTimer=0;
   if(w===false){MREF=null;$('#pubnote').textContent='지금은 방을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.';$('#pubBtn').disabled=true;return}
   DB=db;try{const cur=await db.doc('rooms/'+id).get();if(cur.exists&&!cur.metadata.fromCache){lastPub='?';const st=(cur.data()||{}).st;
     if(st&&!S.synced&&!VIS){const v=san(st);Object.assign(S,{name:v.name||S.name,status:v.status,card:{...v.card,...(S.member||{})},av:v.av,room:v.room,items:v.items.map((i,n)=>({...i,id:Date.now()+n})),me:v.me,eq:v.eq});
-      for(const i of S.items){const k='furn:'+i.t;if(!S.owned.includes(k))S.owned.push(k)}refresh()}}S.synced=1;save()}catch(e){}schedPub()}catch(e){}finally{clearTimeout(joinTimer);showJoin(local)}})();
+      refresh()}}S.synced=1;save()}catch(e){}schedPub()}catch(e){}finally{clearTimeout(joinTimer);showJoin(local)}})();
 $('#joinF').addEventListener('submit',e=>{e.preventDefault();const v={name:$('#jn').value.trim(),num:$('#jnum').value.trim(),dept:$('#jdept').value.trim(),co:$('#jco').value.trim()};
   if(!v.name||!v.num||!v.dept||!v.co)return toast('이름, 교번, 학과, 중대를 모두 입력해 주세요');
   S.member=v;S.card={...(S.card||{}),...v};$('#join').hidden=true;refresh();putMember();toast(`${v.name} 생도, 가입을 환영해요!`)});
 S.pub=true;
 if((S.v||0)<2){S.room=clone(DEF.room);S.items=[];S.me=clone(DEF.me);S.v=2}
 if(!UNI[S.av.outfit])S.av.outfit='winterService';if(!POSE[S.av.pose])S.av.pose='attention';if(!HAT.some(([v])=>v===S.av.hat))S.av.hat='on';
-{for(const i of S.items){const id='furn:'+i.t;if(!S.owned.includes(id))S.owned.push(id)}const eq=S.eq||{};let w=0;for(const m of MED)if(m.t==='윙'&&eq[m.id]){if(w++)delete eq[m.id];else eq[m.id]=1}}
+{if(!S.inv){S.inv={};for(const id of S.owned.filter(x=>x.startsWith('furn:'))){const t=id.slice(5);if(!S.items.some(i=>i.t===t))S.inv[t]=1}S.owned=S.owned.filter(x=>!x.startsWith('furn:'))}const eq=S.eq||{};let w=0;for(const m of MED)if(m.t==='윙'&&eq[m.id]){if(w++)delete eq[m.id];else eq[m.id]=1}}
 const oldP=S.owned.filter(i=>i.startsWith('pose:'));if(oldP.length){S.coins+=oldP.length*50;S.owned=S.owned.filter(i=>!i.startsWith('pose:'))}
 buildPanels();refresh();
 }
