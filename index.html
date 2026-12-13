@@ -210,7 +210,7 @@ const disc=(cx,cy,cz,rx,ry,f,x='')=>poly(Array.from({length:24},(_,i)=>{const a=
 const face=(pts,f,k=999)=>add(k,poly(pts.map(p=>L(...p)),f));
 const FOOT={bed:[36,52],sofa:[40,20],desk:[36,20],plant:[12,12],lamp:[11,11],shelf:[28,12],rug:[0,0],tv:[34,15],table:[20,20],bean:[22,20],cat:[14,9],tree:[16,16],guitar:[10,8],fish:[24,14],jetmodel:[16,10],jet15:[16,10],jet21:[16,10],jet16:[16,10],jet35:[16,10],hm15:[10,10],hm21:[10,10],hm16:[10,10],hm35:[10,10],suitd:[14,9],gsuitd:[14,9],gard:[12,9],vestd:[14,9],kitd:[13,8],maskd:[10,10],etcd:[13,8],helmet:[10,10],runway:[0,0]};
 const SPR={"j15":0.514,"j21":0.491,"j16":0.545,"j35":0.464,"h15":1.009,"h21":0.941,"h16":1.033,"h35":0.964,"suit":1.964,"gsuit":2.366,"gar":1.009,"vest":1.692,"kit":1.964,"mask":2.095,"etc":2.056};
-const img=(n,x,y,w,fl)=>`<image href="assets/${n}.png" x="${(fl?-x-w:x).toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${(w*SPR[n]).toFixed(1)}"${fl?' transform="scale(-1,1)"':''}/>`;
+const img=(n,x,y,w,fl)=>`<image href="${n}.png" x="${(fl?-x-w:x).toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${(w*SPR[n]).toFixed(1)}"${fl?' transform="scale(-1,1)"':''}/>`;
 function sprite(n,w,z,stand){if(stand)box(0,0,0,14,14,3,'#3d3a5c'),box(0,0,3,3,3,stand,'#3d3a5c');const[x,y]=L(0,0,z),h=w*SPR[n],t=ROT*Math.PI/180,fl=-Math.sin(t)-Math.cos(t)>1e-6;add(999,img(n,x-w/2,y-h*(stand?.62:1),w,fl))}
 function jetM(c,half,fins){box(0,0,0,14,14,3,'#3d3a5c');box(0,0,3,3,3,24,'#3d3a5c');
   const k=2.6,h=half.split(' ').map(p=>p.split(',').map(Number)),J=h.concat(h.slice(1,-1).reverse().map(([x,y])=>[-x,y])),m=(p,z)=>p.map(([x,y])=>L(-y*k,x*k,z));
@@ -263,12 +263,12 @@ const MASK=`<path d="M-11,-76 Q0,-82 11,-76 L9,-60 Q0,-55 -9,-60Z" fill="#9aa0a8
 const hm=(sh,vi,big,top)=>`<path d="M-36,-80 Q-38,-128 0,-129 Q38,-128 36,-80 Q35,-66 29,-61 L-29,-61 Q-35,-66 -36,-80Z" fill="${sh}" stroke="#00000030" stroke-width="1.2"/>`+(top?`<path d="M-24,-118 Q0,-133 24,-118 L22,-111 Q0,-121 -22,-111Z" fill="${shade(sh,-.15)}"/>`:'')+
   (big?`<path d="M-31,-106 Q0,-120 31,-106 L30,-72 Q0,-62 -30,-72Z" fill="${vi}"/><path d="M-22,-104 Q-8,-111 6,-109" stroke="#ffffff55" stroke-width="3" fill="none" stroke-linecap="round"/>`:`<path d="M-29,-99 Q0,-111 29,-99 L28,-78 Q0,-72 -28,-78Z" fill="${vi}"/><path d="M-20,-98 Q-6,-104 6,-103" stroke="#ffffff55" stroke-width="2.6" fill="none" stroke-linecap="round"/>`)+
   `<circle cx="-34" cy="-82" r="4" fill="${shade(sh,-.3)}"/><circle cx="34" cy="-82" r="4" fill="${shade(sh,-.3)}"/>`+MASK;
-const HSP=n=>`<image href="assets/${n}.png" x="-44" y="-133" width="88" height="${(88*SPR[n]).toFixed(1)}"/>`;
+const HSP=n=>`<image href="${n}.png" x="-44" y="-133" width="88" height="${(88*SPR[n]).toFixed(1)}"/>`;
 const HELM={h15:HSP('h15'),h21:HSP('h21'),h16:HSP('h16'),h35:HSP('h35')};
 function chest(eq){const L2=t=>MED.filter(m=>m.t===t).flatMap(m=>Array(eq[m.id]||0).fill(m)),R=L2('약장').slice(0,12),Wg=L2('윙').slice(0,3),Bd=L2('휘장').slice(0,3),w=4,h=1.3,cx=11,rows=Math.ceil(R.length/3),top=-45.6-rows*h;let s='',i=0;
   for(let r=0;r<rows;r++){const n=r===0?R.length-3*(rows-1):3;for(let j=0;j<n;j++){const m=R[i++];s+=`<svg x="${(cx-n*w/2+j*w).toFixed(2)}" y="${(top+r*h).toFixed(2)}" width="${w}" height="${h}" viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`}}
-  let y=top-.4;for(const m of Wg){const ww=11,hh=ww*m.r;y-=hh;s+=`<image href="assets/${m.id}.png" x="${cx-ww/2}" y="${y.toFixed(2)}" width="${ww}" height="${hh.toFixed(2)}"/>`;y-=.3}
-  const bw=Bd.length>1?5:6.5;Bd.forEach((m,j)=>{s+=`<image href="assets/${m.id}.png" x="${(-11.5-Bd.length*bw/2+j*bw).toFixed(2)}" y="-44.5" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
+  let y=top-.4;for(const m of Wg){const ww=11,hh=ww*m.r;y-=hh;s+=`<image href="${m.id}.png" x="${cx-ww/2}" y="${y.toFixed(2)}" width="${ww}" height="${hh.toFixed(2)}"/>`;y-=.3}
+  const bw=Bd.length>1?5:6.5;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(-11.5-Bd.length*bw/2+j*bw).toFixed(2)}" y="-44.5" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
   return s}
 const HEAD='translate(0,-110) scale(.903) translate(0,86)',BODY='translate(0,-84) scale(1.2 1.222) translate(0,56)';
 const heart=(x,y,r,f)=>`<path d="M${x},${y+r*.55} C${x-r},${y-r*.25} ${x-r*.55},${y-r} ${x},${y-r*.45} C${x+r*.55},${y-r} ${x+r},${y-r*.25} ${x},${y+r*.55}Z" fill="${f}"/>`;
@@ -340,9 +340,9 @@ function avatar(a){
   if(a.hair==='short')h+=`<path d="M-32,-84 Q-34,-122 0,-121 Q34,-122 32,-84 Q30,-97 18,-102 Q2,-97 -14,-104 Q-28,-100 -32,-84Z" fill="${hc}"/>`;
   else if(a.hair==='curly')for(let x=-24;x<=24;x+=12)h+=`<circle cx="${x}" cy="${-108+Math.abs(x)/4}" r="10" fill="${hc}"/>`;
   else h+=`<path d="${fr}" fill="${hc}"/>`;
-  const helm=HELM[a.hat],hatS=a.hat==='on'?U&&U.hat:a.hat==='garrison'?`<image href="assets/gar.png" x="-28" y="-147" width="56" height="${(56*SPR.gar).toFixed(1)}" transform="rotate(-6 0 -118)"/>`:helm,hatOn=!!hatS;
+  const helm=HELM[a.hat],hatS=a.hat==='on'?U&&U.hat:a.hat==='garrison'?`<image href="gar.png" x="-28" y="-147" width="56" height="${(56*SPR.gar).toFixed(1)}" transform="rotate(-6 0 -118)"/>`:helm,hatOn=!!hatS;
   if(hatOn)h+=hatS;
-  if(G.mask&&!helm)h+=`<image href="assets/mask.png" x="-17" y="-96" width="34" height="${(34*SPR.mask).toFixed(1)}"/>`;
+  if(G.mask&&!helm)h+=`<image href="mask.png" x="-17" y="-96" width="34" height="${(34*SPR.mask).toFixed(1)}"/>`;
   if(a.acc==='glasses'&&!helm)h+=`<g stroke="${dk}" stroke-width="2" fill="#ffffff30"><circle cx="-11" cy="-81" r="8.5"/><circle cx="11" cy="-81" r="8.5"/><path d="M-2.5,-81 H2.5" fill="none"/></g>`;
   if(a.acc==='sun'&&!helm)h+=`<rect x="-20" y="-87" width="16" height="11" rx="5" fill="#1d1b2b"/><rect x="4" y="-87" width="16" height="11" rx="5" fill="#1d1b2b"/><path d="M-4,-83 H4" stroke="#1d1b2b" stroke-width="2.2"/><path d="M-16,-84 l4,-1.5 M8,-84 l4,-1.5" stroke="#ffffff88" stroke-width="1.6" stroke-linecap="round"/>`;
   if(!hatOn){
@@ -504,7 +504,7 @@ function buildShop(){
 let mf='전체';
 function buildMed(){const eq=S.eq||{};
   $('#mfil').innerHTML=MCATS.map(c=>`<button class="chip" data-mf="${c}" aria-pressed="${c===mf}">${c}</button>`).join('');
-  $('#mlist').innerHTML=MED.filter(m=>mf==='전체'||m.c===mf||m.t===mf).map(m=>`<div class="furn-c mcard"><div class="mi">${m.t==='약장'?`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`:`<img src="assets/${m.id}.png" alt="">`}</div><span>${m.n}</span><span class="szc"><button class="btn g" data-eq="${m.id}" data-ed="-1" aria-label="${m.n} 빼기">−</button><span>${eq[m.id]||0}</span><button class="btn g" data-eq="${m.id}" data-ed="1" aria-label="${m.n} 달기">+</button></span></div>`).join('');
+  $('#mlist').innerHTML=MED.filter(m=>mf==='전체'||m.c===mf||m.t===mf).map(m=>`<div class="furn-c mcard"><div class="mi">${m.t==='약장'?`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`:`<img src="${m.id}.png" alt="">`}</div><span>${m.n}</span><span class="szc"><button class="btn g" data-eq="${m.id}" data-ed="-1" aria-label="${m.n} 빼기">−</button><span>${eq[m.id]||0}</span><button class="btn g" data-eq="${m.id}" data-ed="1" aria-label="${m.n} 달기">+</button></span></div>`).join('');
   const t=k=>MED.filter(x=>x.t===k).reduce((n,x)=>n+(eq[x.id]||0),0);$('#mdcount').textContent=`약장 ${t('약장')}/12 · 윙 ${t('윙')}/1 · 휘장 ${t('휘장')}/3`;
   $('#chestPrev').innerHTML=avatar({...S.av,pose:'attention',gear:{...(S.av.gear||{}),vest:false,harness:false,kit:false}});
 }
