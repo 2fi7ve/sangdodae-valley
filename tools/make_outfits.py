@@ -72,7 +72,9 @@ def classify(f):
     warm_dark = op & (r >= g) & (g >= b - 2) & (r - b > 6) & (L < 110)
     neutral_dark = op & (np.abs(b - r) < 13) & (L < 75) & (L > 12)
     light = op & (L > 150) & ~skin
-    return dict(L=L, op=op, skin=skin, navy=navy, warm=warm_dark, ndark=neutral_dark, light=light)
+    mx, mn = f[..., :3].max(-1), f[..., :3].min(-1)
+    sat = op & ((mx - mn) / np.maximum(mx, 1) > 0.35) & ~skin & (mx > 60)  # 약장처럼 알록달록한 칸
+    return dict(L=L, op=op, skin=skin, navy=navy, warm=warm_dark, ndark=neutral_dark, light=light, sat=sat)
 
 
 def landmarks(f, c, side):
@@ -122,7 +124,7 @@ def landmarks(f, c, side):
     ty = np.nonzero(trous.any(1))[0]
     tbot = ty.max() if len(ty) else 250
     shoes = c["op"] & (c["warm"] | c["ndark"]) & (np.arange(FH)[:, None] > tbot - 3) & ~c["navy"]
-    torso = (c["navy"] | c["light"] | c["ndark"] | c["warm"]) & below & (np.arange(FH)[:, None] < bt) & ~c["skin"]
+    torso = (c["navy"] | c["light"] | c["ndark"] | c["warm"] | c["sat"]) & below & (np.arange(FH)[:, None] < bt) & ~c["skin"]
     torso &= ~(c["L"] < 22)  # 외곽선은 남겨요
     # 어깨: 얼굴 바로 아래 몸통 행의 좌우 끝
     sh_y = fy1 + 6

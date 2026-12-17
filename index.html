@@ -474,7 +474,8 @@ function me(selMe){
   const w2=tw(nm)+16;s+=`<rect x="${-w2/2}" y="6" width="${w2}" height="17" rx="8.5" fill="#2b2340" opacity=".85"/><text y="18" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Noto Sans KR,sans-serif">${esc(nm)}</text></g>`;
   return s;
 }
-function rackHTML(){const eq=S.eq||{},R=MED.filter(m=>m.t==='약장').flatMap(m=>Array(eq[m.id]||0).fill(m)),sv=m=>`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`;
+const ribbonsOn=(a=S.av)=>a.kind!=='custom'?(a.sout||'dong')==='dong':['winterService','winterDress','summerDress'].includes(a.outfit);
+function rackHTML(){if(!ribbonsOn())return'';const eq=S.eq||{},R=MED.filter(m=>m.t==='약장').flatMap(m=>Array(eq[m.id]||0).fill(m)),sv=m=>`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`;
   if(!R.length)return'';const f=R.length%3;return(f?`<div class="full">${R.slice(0,f).map(sv).join('')}</div>`:'')+R.slice(f).map(sv).join('')}
 function roomBody(){
   const D=defs(),R=S.room;let s=walls();
@@ -581,7 +582,7 @@ let mf='전체';
 function buildMed(){const eq=S.eq||{};
   $('#mfil').innerHTML=MCATS.map(c=>`<button class="chip" data-mf="${c}" aria-pressed="${c===mf}">${c}</button>`).join('');
   $('#mlist').innerHTML=MED.filter(m=>mf==='전체'||m.c===mf||m.t===mf).map(m=>`<div class="furn-c mcard"><div class="mi">${m.t==='약장'?`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`:`<img src="${m.id}.png" alt="">`}</div><span>${m.n}</span><span class="szc"><button class="btn g" data-eq="${m.id}" data-ed="-1" aria-label="${m.n} 빼기">−</button><span>${eq[m.id]||0}</span><button class="btn g" data-eq="${m.id}" data-ed="1" aria-label="${m.n} 달기">+</button></span></div>`).join('');
-  const t=k=>MED.filter(x=>x.t===k).reduce((n,x)=>n+(eq[x.id]||0),0);$('#mdcount').textContent=`약장 ${t('약장')}/12 · 윙 ${t('윙')}/1 · 휘장 ${t('휘장')}/3`;
+  const t=k=>MED.filter(x=>x.t===k).reduce((n,x)=>n+(eq[x.id]||0),0);$('#mdcount').textContent=`약장 ${t('약장')}/12 · 윙 ${t('윙')}/1 · 휘장 ${t('휘장')}/3`+(ribbonsOn()?'':' (지금 입은 옷에는 약장이 보이지 않아요. 동근무복으로 갈아입으면 다시 보여요)');
   $('#chestPrev').setAttribute('viewBox',S.av.kind!=='custom'?'-24 -92 48 37':'-28 -92 56 43');$('#chestPrev').innerHTML=avatar({...S.av,pose:'attention',gear:{...(S.av.gear||{}),vest:false,harness:false,kit:false}});
 }
 const MIS=[['push','푸쉬업',60,'회'],['sit','윗몸 일으키기',70,'회'],['run','달리기',3,'km']],MREW=300;
