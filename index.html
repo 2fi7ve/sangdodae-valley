@@ -131,7 +131,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
   <div id="p-rm" role="tabpanel" hidden><div id="rmOpts"></div></div>
   <div id="p-md" role="tabpanel" hidden>
     <div class="mdtop"><svg id="chestPrev" viewBox="-28 -92 56 43" aria-label="가슴 장착 미리보기"></svg><div><p class="note" id="mdcount"></p><button class="btn g" id="unequip">전체 해제</button></div></div>
-    <p class="note">약장은 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 같은 약장도 여러 개 달 수 있어요. 동근무복·동정복·하정복에 보여요.</p>
+    <p class="note">약장은 왼쪽 가슴에 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 같은 약장도 여러 개 달 수 있어요. 동근무복 캐릭터와, 직접 꾸미기의 동근무복·동정복·하정복에 보여요.</p>
     <div class="grp"><div class="row" id="mfil"></div></div><div class="grp"><div class="furn" id="mlist"></div></div>
   </div>
   <div id="p-ms" role="tabpanel" hidden>
@@ -307,8 +307,17 @@ const spriteC=(anim,still)=>{const A=ANIM[anim],f=still?{salute:4,parade_rest:5}
   return`<svg class="${still?'':'spr'}" data-a="${anim}" x="-46" y="-157" width="92.3" height="161.6" viewBox="${f*160} 0 160 280" overflow="hidden"><image href="${A.src}" width="${A.d.length*160}" height="280"/></svg>`};
 {const tick=()=>{const t=performance.now();for(const el of document.querySelectorAll('svg.spr')){const A=ANIM[el.dataset.a];if(!A)continue;const tot=A.d.reduce((x,y)=>x+y,0);let m=t%tot,i=0;while(m>=A.d[i]){m-=A.d[i];i++}
     const vb=`${i*160} 0 160 280`;if(el.getAttribute('viewBox')!==vb)el.setAttribute('viewBox',vb)}requestAnimationFrame(tick)};if(!RM&&typeof requestAnimationFrame==='function')requestAnimationFrame(tick)}
+// 동근무복 캐릭터 왼쪽 가슴(화면 오른쪽)에 다는 약장·윙, 오른쪽 주머니의 휘장 (프레임 좌표)
+const SCHEST={attention:[95,160.5],parade_rest:[94,168.5],salute:[96,169.5]};
+function spriteChest(eq,an){const[cx,bot]=SCHEST[an]||SCHEST.attention,L2=t=>MED.filter(m=>m.t===t).flatMap(m=>Array(eq[m.id]||0).fill(m));
+  const R=L2('약장').slice(0,12),Wg=L2('윙').slice(0,1),Bd=L2('휘장').slice(0,3),w=6,h=2,rows=Math.ceil(R.length/3),top=bot-rows*h;let s='',i=0;
+  if(R.length)s+=`<rect x="${cx-8}" y="${bot-3.5}" width="16" height="4.5" fill="#2b2f42"/>`;
+  for(let r=0;r<rows;r++){const n=r===0?R.length-3*(rows-1):3;for(let j=0;j<n;j++){const m=R[i++];s+=`<svg x="${(cx-n*w/2+j*w).toFixed(2)}" y="${(top+r*h).toFixed(2)}" width="${w}" height="${h}" viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`}}
+  let y=top-.5;for(const m of Wg){const ww=17,hh=ww*m.r;y-=hh;s+=`<image href="${m.id}.png" x="${cx-ww/2}" y="${y.toFixed(2)}" width="${ww}" height="${hh.toFixed(2)}"/>`}
+  const bw=Bd.length>1?7:9;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(64-Bd.length*bw/2+j*bw).toFixed(2)}" y="${bot+3}" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
+  return s?`<g transform="translate(-46,-157) scale(${(92.3/160).toFixed(4)})">${s}</g>`:''}
 function avatar(a){
-  if(a.kind!=='custom'){const walk=a.walk;const an=walk?'march':SPOSE[a.pose]||'attention';return`<ellipse cy="0" rx="27" ry="5.5" fill="#00000026"/>`+(walk?`<g transform="scale(-1,1)">${spriteC(an,RM)}</g>`:spriteC(an,RM))}
+  if(a.kind!=='custom'){const walk=a.walk;const an=walk?'march':SPOSE[a.pose]||'attention';return`<ellipse cy="0" rx="27" ry="5.5" fill="#00000026"/>`+(walk?`<g transform="scale(-1,1)">${spriteC(an,RM)}</g>`:spriteC(an,RM)+spriteChest(a.eq||(S&&S.eq)||{},an))}
   const sk=SKIN[a.skin],hc=HAIRC[a.hairC],hd=shade(hc,-.2),tp=CL[a.top],bt=CL[a.bottom],dk='#2b2340',fem=a.sex==='f';
   const U=UNI[a.outfit],dress=a.outfit==='dress',legC=U?U.leg:dress?sk:bt,po=POSE[a.pose]||POSE.attention,sit=po[3];
   const armC=U?(U.arm||sk):a.outfit==='hoodie'?tp:sk,hand=(a.gear||{}).gloves?'#5e6a4a':U&&U.glove?'#ffffff':sk,G=a.gear||{},sx=fem?23:25;
@@ -549,7 +558,7 @@ function buildMed(){const eq=S.eq||{};
   $('#mfil').innerHTML=MCATS.map(c=>`<button class="chip" data-mf="${c}" aria-pressed="${c===mf}">${c}</button>`).join('');
   $('#mlist').innerHTML=MED.filter(m=>mf==='전체'||m.c===mf||m.t===mf).map(m=>`<div class="furn-c mcard"><div class="mi">${m.t==='약장'?`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`:`<img src="${m.id}.png" alt="">`}</div><span>${m.n}</span><span class="szc"><button class="btn g" data-eq="${m.id}" data-ed="-1" aria-label="${m.n} 빼기">−</button><span>${eq[m.id]||0}</span><button class="btn g" data-eq="${m.id}" data-ed="1" aria-label="${m.n} 달기">+</button></span></div>`).join('');
   const t=k=>MED.filter(x=>x.t===k).reduce((n,x)=>n+(eq[x.id]||0),0);$('#mdcount').textContent=`약장 ${t('약장')}/12 · 윙 ${t('윙')}/1 · 휘장 ${t('휘장')}/3`;
-  $('#chestPrev').innerHTML=avatar({...S.av,kind:'custom',pose:'attention',gear:{...(S.av.gear||{}),vest:false,harness:false,kit:false}});
+  $('#chestPrev').setAttribute('viewBox',S.av.kind!=='custom'?'-24 -92 48 37':'-28 -92 56 43');$('#chestPrev').innerHTML=avatar({...S.av,pose:'attention',gear:{...(S.av.gear||{}),vest:false,harness:false,kit:false}});
 }
 const MIS=[['push','푸쉬업',60,'회'],['sit','윗몸 일으키기',70,'회'],['run','달리기',3,'km']],MREW=300;
 function buildMis(){const t=today(),m=S.mis&&S.mis.date===t?S.mis:{date:t,done:{}};const n=MIS.filter(([k])=>m.done[k]).length;
