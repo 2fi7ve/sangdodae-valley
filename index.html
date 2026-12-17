@@ -47,6 +47,12 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
 .stage{border-radius:28px;padding:6px;background:radial-gradient(circle at 50% 25%,#ffffffaa,transparent 55%),linear-gradient(160deg,#a8dcff,#ffc2dc);box-shadow:0 6px 0 #2b234030;transition:background .4s}
 .stage{position:relative}.stage.town #rack,.stage.town #idc{display:none}
 .vtabs{display:flex;gap:6px;margin-bottom:10px}.vtabs button{flex:1;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:18px Jua,sans-serif}.vtabs [aria-pressed=true]{background:#1c2655;color:#fff;border-color:#1c2655}.visiting .vtabs{display:none}
+.badge{display:inline-block;min-width:18px;height:18px;margin-left:3px;padding:0 5px;border-radius:9px;background:var(--pink);color:#fff;font:700 12px/18px "Noto Sans KR",sans-serif;vertical-align:top}.badge[hidden]{display:none}
+.vcm{background:var(--card);border-radius:22px;padding:14px;margin-top:12px;box-shadow:0 6px 0 #2b234022}.vcm[hidden]{display:none}.likeb{font:400 20px Jua,sans-serif;margin-left:8px}
+.clist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}.clist:empty::before{content:"아직 없어요";color:var(--mute);font-size:14px}
+.citem{background:var(--tile);border:2px solid var(--line);border-radius:14px;padding:8px 10px;font-size:15px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center}.citem b{font:400 16px Jua,sans-serif}.citem small{color:var(--mute);font-size:12px}.citem p{margin:0;grid-column:1/-1;overflow-wrap:anywhere}.citem .btn{min-height:36px;padding:0 10px;font-size:14px}
+.chat{height:280px;overflow:auto;display:flex;flex-direction:column;gap:6px;background:var(--tile);border:2px solid var(--line);border-radius:16px;padding:10px}.chat .msg{max-width:85%;align-self:flex-start;background:var(--card);border-radius:14px;padding:6px 10px;font-size:15px;overflow-wrap:anywhere}.chat .msg.mine{align-self:flex-end;background:#1c2655;color:#fff}.chat .msg b{display:block;font:400 13px Jua,sans-serif;opacity:.8}.chat .msg small{font-size:11px;opacity:.7;margin-left:6px}.chat .msg button{border:0;background:none;color:inherit;font-size:11px;opacity:.7;text-decoration:underline;min-height:24px}
+.giftf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center}.giftf select,.giftf input{margin:0;font:16px "Noto Sans KR",sans-serif;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--tile);color:var(--ink)}@media(max-width:520px){.giftf{grid-template-columns:minmax(0,1fr)}}
 .srch{display:flex;gap:8px;margin-bottom:10px}.srch input{margin:0;flex:1}.srch[hidden],.visit[hidden]{display:none}
 .res{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.res:empty{display:none}.res .rrow{display:flex;gap:6px}.res .rrow>button:first-child{flex:1}.res .nbadd{flex:none;justify-content:center;font:400 16px Jua,sans-serif;background:var(--pink);color:#fff;border-color:var(--pink)}.res .nbadd:disabled{background:var(--line);color:var(--mute);border-color:transparent}
 .nbl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--mute)}.nbl:empty{display:none}.nbl .chip{min-height:36px;font-size:14px}
@@ -72,13 +78,19 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
   <div class="vtabs" role="group" aria-label="보기"><button id="vRoom" aria-pressed="true">내 방</button><button id="vTown" aria-pressed="false">이웃 마을</button></div>
   <div class="stage" id="stage"><div id="rack" aria-label="착용 약장"></div><div id="idc" aria-label="생도 정보"><b id="idn"></b><span id="idnum"></span><span id="iddept"></span><span id="idco"></span></div><svg id="room" viewBox="10 14 380 380" role="img" aria-label="꾸민 방과 아바타"><defs id="defs"></defs><g id="scene"></g></svg></div>
   <div class="bar" id="bar"></div>
+  <div id="visitCm" class="vcm" hidden>
+    <div class="row" style="align-items:center"><button class="btn" id="likeBtn" type="button">좋아요</button><b id="likeCnt" class="likeb"></b></div>
+    <div class="grp"><h3>방명록</h3><form id="gbF" class="srch"><input id="gbIn" maxlength="200" placeholder="방명록을 남겨 주세요" autocomplete="off" aria-label="방명록"><button class="btn">남기기</button></form><div id="visGb" class="clist"></div></div>
+    <div class="grp" id="giftWrap"><h3>선물 놓고 가기</h3><p class="note">내 가방에 있는 가구를 하나 선물해요. 보내면 내 가방에서 빠져요.</p>
+      <form id="giftF" class="giftf"><select id="giftItem" aria-label="선물할 가구"></select><input id="giftMsg" maxlength="100" placeholder="한마디 (선택)" autocomplete="off" aria-label="선물 메시지"><button class="btn">선물 놓고 가기</button></form></div>
+  </div>
   <p class="note">빈 방에서 시작해요. 꾸민 내용은 이 브라우저에만 저장돼요.</p>
 </section>
 
 <style>
 .panel{background:var(--card);border-radius:26px;padding:16px;box-shadow:0 6px 0 #2b234022}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;border-radius:18px;background:var(--line)}
-.tabs button{min-height:46px;border:0;border-radius:14px;background:transparent;font:17px Jua,sans-serif;padding:0 2px}@media(max-width:480px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:5px;border-radius:18px;background:var(--line)}
+.tabs button{min-height:46px;border:0;border-radius:14px;background:transparent;font:17px Jua,sans-serif;padding:0 2px}@media(max-width:480px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .mis{display:grid;gap:10px;margin-top:14px}.mcardx{border:2px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--tile);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}.mcardx.done{opacity:.6}.mcardx b{font:400 20px Jua,sans-serif}.mcardx .tg{color:var(--mute);font-size:14px}.mcardx .in{display:flex;gap:6px;align-items:center;grid-column:1/-1}.mcardx input{margin:0;width:7em}.mcardx .rw{font:400 17px Jua,sans-serif;color:var(--pink);white-space:nowrap}
 .tabs [aria-selected=true]{background:var(--pink);color:#fff}
 .grp{margin-top:16px}.grp h3{font:400 17px Jua,sans-serif;margin:0 0 7px}
@@ -120,6 +132,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
     <button role="tab" data-tab="fu" aria-selected="false">가구</button>
     <button role="tab" data-tab="sh" aria-selected="false">상점</button>
     <button role="tab" data-tab="ms" aria-selected="false">미션</button>
+    <button role="tab" data-tab="cm" aria-selected="false">소통<span id="cmBadge" class="badge" hidden></span></button>
   </div>
   <div id="p-av" role="tabpanel">
     <div class="me"><svg id="prev" viewBox="-62 -196 124 202"></svg>
@@ -135,6 +148,13 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
     <div class="mdtop"><svg id="chestPrev" viewBox="-28 -92 56 43" aria-label="가슴 장착 미리보기"></svg><div><p class="note" id="mdcount"></p><button class="btn g" id="unequip">전체 해제</button></div></div>
     <p class="note">약장은 왼쪽 가슴에 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 휘장은 약장 바로 아래에 달려요. 같은 약장도 여러 개 달 수 있어요. 동근무복 캐릭터와, 직접 꾸미기의 동근무복·동정복·하정복에 보여요.</p>
     <div class="grp"><div class="row" id="mfil"></div></div><div class="grp"><div class="furn" id="mlist"></div></div>
+  </div>
+  <div id="p-cm" role="tabpanel" hidden>
+    <div class="grp"><h3>내 방 소식</h3><div class="row" style="align-items:center"><b id="myLikes" class="likeb">좋아요 0개</b><button class="btn g" id="cmRefresh" type="button">새로고침</button></div><p class="note" id="cmNote"></p></div>
+    <div class="grp"><h3>받은 선물</h3><div id="giftList" class="clist"></div></div>
+    <div class="grp"><h3>내 방 방명록</h3><div id="myGb" class="clist"></div></div>
+    <div class="grp"><h3>모두의 채팅</h3><div id="chatBox" class="chat" aria-live="polite"></div>
+      <form id="chatF" class="srch" style="margin-top:8px"><input id="chatIn" maxlength="200" placeholder="메시지를 입력하세요" autocomplete="off" aria-label="채팅 메시지"><button class="btn">보내기</button></form></div>
   </div>
   <div id="p-ms" role="tabpanel" hidden>
     <div class="grp"><h3>오늘의 미션</h3><p class="note">한 미션을 끝낼 때마다 300코인을 받아요. 미션은 매일 자정에 새로 열려요. 한 만큼 적고 완료를 눌러 주세요.</p></div>
@@ -609,6 +629,11 @@ let resetArm=false;
 const bag=list=>{const inv=S.inv||(S.inv={});for(const i of list)if(Object.hasOwn(NAMES,i.t))inv[i.t]=(inv[i.t]||0)+1;buildPanels()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.id==='vRoom'){setView('room');return}if(b.id==='vTown'){setView('town');return}
+  if(b.id==='likeBtn'&&VIS&&CM()){const on=!d.on;b.disabled=true;CM().like(VIS,on).then(()=>loadVisitCm(VIS)).catch(er=>toast(cmErr(er))).finally(()=>b.disabled=false);return}
+  if(d.gbdel&&CM()){CM().gbDel(d.gbo,d.gbdel).then(()=>{VIS?loadVisitCm(VIS):loadMyCm()}).catch(er=>toast(cmErr(er)));return}
+  if(d.cdel&&CM()){CM().chatDel(d.cdel).catch(er=>toast(cmErr(er)));return}
+  if(d.gopen&&CM()&&!VIS){const it=d.gitem;b.disabled=true;CM().giftOpen(d.gopen).then(()=>{if(Object.hasOwn(NAMES,it)){const inv=S.inv||(S.inv={});inv[it]=(inv[it]||0)+1;buildPanels();refresh();toast(`${NAMES[it]}이(가) 가방에 들어왔어요`)}loadMyCm()}).catch(er=>{b.disabled=false;toast(cmErr(er))});return}
+  if(b.id==='cmRefresh'){loadMyCm();return}
   if(d.visit){visit(d.visit);return}
   if(d.nbadd){const nb=S.nb||(S.nb=[]);if(nb.includes(d.nbadd))return;if(nb.length>=6)return toast('이웃은 6명까지 둘 수 있어요. 벌집 한 바퀴가 꽉 찼어요');const v=RES[d.nbadd];if(v)NBD[d.nbadd]=v;nb.push(d.nbadd);watchNb();b.disabled=true;b.textContent='이웃';save();render();renderNb();toast(`${String((v&&(v.name||v.nick))||'이웃')}님을 이웃으로 추가했어요. "이웃 마을"에서 볼 수 있어요`);return}
   if(d.nbdel){S.nb=(S.nb||[]).filter(x=>x!==d.nbdel);if(NBU[d.nbdel]){NBU[d.nbdel]();delete NBU[d.nbdel]}delete NBD[d.nbdel];save();render();renderNb();return}if(b.id==='goHome'){goHome();return}if(VIS)return;
@@ -626,7 +651,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     if(+d.ed>0&&m.t==='윙'){if(eq[m.id])return toast('윙은 하나만 달 수 있어요');MED.filter(x=>x.t==='윙').forEach(x=>delete eq[x.id]);eq[m.id]=1;refresh();return}
     if(+d.ed>0&&tot>=MCAP[m.t])return toast(`${m.t}은 ${MCAP[m.t]}개까지 달 수 있어요`);eq[m.id]=Math.max(0,(eq[m.id]||0)+ +d.ed);refresh();return}
   if(d.t){S.room.deco[d.t]=!S.room.deco[d.t];refresh();return}
-  if(d.tab){document.querySelectorAll('[data-tab]').forEach(t=>{t.setAttribute('aria-selected',t===b);$('#p-'+t.dataset.tab).hidden=t!==b});return}
+  if(d.tab){document.querySelectorAll('[data-tab]').forEach(t=>{t.setAttribute('aria-selected',t===b);$('#p-'+t.dataset.tab).hidden=t!==b});if(d.tab==='cm'){loadMyCm();startChat()}return}
   if(d.buy){const id=d.buy,[k]=id.split(':'),n=EXTRA[k].find(([v])=>k+':'+v===id)[1],isF=k==='furn';if(!isF&&has(id))return toast(`${n}은(는) 이미 가지고 있어요`);
     if(S.coins<PRICE[id])return toast(`코인이 ${PRICE[id]-S.coins}개 모자라요. 출석 보상을 받아 보세요`);
     S.coins-=PRICE[id];if(isF){const inv=S.inv||(S.inv={}),t=id.slice(5);inv[t]=(inv[t]||0)+1;buildPanels();refresh();toast(`${n} 1개 구매! 가구 탭에서 놓을 수 있어요 (가방에 ${inv[t]}개)`);return}S.owned.push(id);buildPanels();refresh();toast(`${n} 구매 완료! ${WHERE[k]}에서 쓸 수 있어요`);return}
@@ -667,6 +692,30 @@ $('#cpwEye').addEventListener('click',e=>{const p=$('#cpw'),v=p.type==='password
   if(inApp){$('#inapp').hidden=false;
     $('#openExt').addEventListener('click',()=>{if(/KAKAOTALK/i.test(ua))location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);else if(/Line\//i.test(ua))location.href=location.href.split('#')[0]+(location.search?'&':'?')+'openExternalBrowser=1';else if(/Android/i.test(ua))location.href='intent://'+location.href.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';else lerr('화면 오른쪽 위(또는 아래)의 ⋯ 메뉴에서 "Safari로 열기"나 "다른 브라우저로 열기"를 눌러 주세요.')});
     $('#copyUrl').addEventListener('click',()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>lerr({ok:'주소를 복사했어요. 크롬이나 사파리 주소창에 붙여 넣어 주세요.'}),()=>lerr('주소: '+location.href))})}}
+/* ---------- 커뮤니티: 방명록 · 좋아요 · 선물 · 채팅 ---------- */
+const CM=()=>window.PRCOMM;const myName=()=>{const m=MY||S;return String((m.card&&m.card.name)||m.name||'생도').slice(0,20)};
+const tfmt=t=>{try{return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+const cmErr=e=>e&&e.code==='permission-denied'?'저장이 막혔어요. 관리자: Firebase에 새 보안 규칙을 게시해 주세요.':'잠시 뒤 다시 해 주세요. ('+((e&&e.code)||'오류')+')';
+const saveMy=()=>{try{localStorage.setItem(KEY,JSON.stringify(MY||S))}catch(e){}};
+const gbHTML=(list,owner)=>list.map(g=>`<div class="citem"><b>${esc(String(g.name||'생도'))}</b><span>${(g.from===UID||owner===UID)?`<button class="btn g" data-gbdel="${esc(g.id)}" data-gbo="${esc(owner)}">지우기</button>`:''}</span><p>${esc(String(g.text||''))}</p><small>${tfmt(g.t)}</small></div>`).join('');
+async function loadMyCm(){if(!CM()||!UID)return;$('#cmNote').textContent='';
+  try{const[lk,gifts,gb]=await Promise.all([CM().likes(UID),CM().giftList(),CM().gbList(UID)]);
+    $('#myLikes').textContent=`좋아요 ${lk.count}개`;$('#cmBadge').textContent=gifts.length;$('#cmBadge').hidden=!gifts.length;
+    $('#giftList').innerHTML=gifts.map(g=>{const nm=Object.hasOwn(NAMES,g.item)?NAMES[g.item]:'알 수 없는 선물';return`<div class="citem"><b>${esc(String(g.name||'생도'))}님의 선물: ${esc(nm)}</b><span><button class="btn" data-gopen="${esc(g.id)}" data-gitem="${esc(String(g.item))}">열기</button></span>${g.msg?`<p>${esc(String(g.msg))}</p>`:''}<small>${tfmt(g.t)}</small></div>`}).join('');
+    $('#myGb').innerHTML=gbHTML(gb,UID)}catch(e){$('#cmNote').textContent=cmErr(e)}}
+async function loadVisitCm(id){if(!CM()){$('#visitCm').hidden=true;return}$('#visitCm').hidden=false;$('#giftWrap').hidden=id===UID;
+  const inv=(MY||S).inv||{},items=EXTRA.furn.map(([v])=>v).filter(v=>inv[v]>0);
+  $('#giftItem').innerHTML=items.length?items.map(v=>`<option value="${v}">${NAMES[v]} (${inv[v]}개)</option>`).join(''):'<option value="">가방에 가구가 없어요</option>';
+  try{const[lk,gb]=await Promise.all([CM().likes(id),CM().gbList(id)]);if(VIS!==id)return;
+    $('#likeCnt').textContent=`${lk.count}개`;$('#likeBtn').textContent=lk.mine?'좋아요 취소':'좋아요';$('#likeBtn').dataset.on=lk.mine?'1':'';$('#visGb').innerHTML=gbHTML(gb,id)}catch(e){$('#visGb').innerHTML=`<p class="note">${esc(cmErr(e))}</p>`}}
+let chatUnsub=null;function startChat(){if(chatUnsub||!CM())return;chatUnsub=CM().chatSub(list=>{const box=$('#chatBox'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+    box.innerHTML=list.map(m=>`<div class="msg${m.uid===UID?' mine':''}"><b>${esc(String(m.name||'생도'))}<small>${tfmt(m.t)}</small></b>${esc(String(m.text||''))}${m.uid===UID?` <button data-cdel="${esc(m.id)}">지우기</button>`:''}</div>`).join('')||'<p class="note">첫 메시지를 남겨 보세요.</p>';if(atEnd)box.scrollTop=box.scrollHeight},
+  e=>{$('#chatBox').innerHTML=`<p class="note">${esc(cmErr(e))}</p>`;chatUnsub=null})}
+$('#chatF').addEventListener('submit',e=>{e.preventDefault();const t=$('#chatIn').value.trim();if(!t||!CM())return;$('#chatIn').value='';CM().chatSend(myName(),t).then(()=>{const b=$('#chatBox');b.scrollTop=b.scrollHeight}).catch(er=>toast(cmErr(er)))});
+$('#gbF').addEventListener('submit',e=>{e.preventDefault();const t=$('#gbIn').value.trim(),id=VIS;if(!t||!id||!CM())return;CM().gbAdd(id,myName(),t).then(()=>{$('#gbIn').value='';toast('방명록을 남겼어요');loadVisitCm(id)}).catch(er=>toast(cmErr(er)))});
+$('#giftF').addEventListener('submit',e=>{e.preventDefault();const id=VIS,it=$('#giftItem').value,msg=$('#giftMsg').value.trim().slice(0,100),m=MY||S,inv=m.inv||(m.inv={});
+  if(!id||!CM()||id===UID)return;if(!it||!(inv[it]>0))return toast('가방에 선물할 가구가 없어요. 상점에서 먼저 사 주세요');
+  inv[it]--;saveMy();CM().giftSend(id,myName(),it,msg).then(()=>{$('#giftMsg').value='';toast(`${NAMES[it]}을(를) 선물로 놓고 왔어요`);loadVisitCm(id)}).catch(er=>{inv[it]++;saveMy();toast(cmErr(er))})});
 /* ---------- visiting ---------- */
 let pubFail=0,DB=null,UID=null,pubBusy=false,pubAgain=false,lastPub=null,pubT=null,RES={};
 const inL=(v,l,d)=>l.some(([k])=>k===v)?v:d,idx=(v,a,d=0)=>Number.isInteger(+v)&&+v>=0&&+v<a.length?+v:d,num=(v,lo,hi,d)=>{v=+v;return isFinite(v)?Math.min(hi,Math.max(lo,v)):d},str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
@@ -698,9 +747,9 @@ $('#srch').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q'
     hits.forEach(d=>RES[d.id]=d.data());
     out.innerHTML=hits.length?hits.map(d=>{const v=d.data();const isMe=d.id===UID,isNb=(S.nb||[]).includes(d.id);return`<div class="rrow"><button data-visit="${esc(d.id)}"><b>${esc(String(v.name||v.nick||'이름 없음'))}${d.id===UID?' (나)':''}</b><span>${esc([v.dept?String(v.dept):'',v.co?String(v.co)+(/중대$/.test(String(v.co))?'':' 중대'):'',v.num?'교번 '+String(v.num):''].filter(Boolean).join(' · '))}</span></button>${isMe?'':`<button class="nbadd" data-nbadd="${esc(d.id)}" ${isNb?'disabled':''}>${isNb?'이웃':'이웃 추가'}</button>`}</div>`}).join(''):`<p class="note">그 이름으로 공개된 방이 없어요. (지금 공개된 방 ${snap.docs.length}개)</p>`}
   catch(err){out.innerHTML='<p class="note">검색하지 못했어요 ('+esc(String(err&&err.code||'unknown'))+'). '+(err&&err.code==='permission-denied'?'Firebase 보안 규칙을 확인해 주세요.':'잠시 뒤 다시 해 보세요.')+'</p>'}});
-function visit(id){const v=RES[id]||NBD[id];if(!v||!v.st)return;if(!VIS)MY=S;S=san(v.st);if(!S.name)S.name=String(v.nick||v.name||'').slice(0,8);VIS=id;sel=null;document.body.classList.add('visiting');
+function visit(id){const v=RES[id]||NBD[id];if(!v||!v.st)return;setTimeout(()=>loadVisitCm(id),0);if(!VIS)MY=S;S=san(v.st);if(!S.name)S.name=String(v.nick||v.name||'').slice(0,8);VIS=id;sel=null;document.body.classList.add('visiting');
   $('#vname').textContent=(String(v.name||v.nick||'이름 없음'))+'의 방';$('#visitBar').hidden=false;$('#res').innerHTML='';render();$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'})}
-function goHome(){if(!VIS)return;S=MY;MY=null;VIS=null;document.body.classList.remove('visiting');$('#visitBar').hidden=true;render();sync()}
+function goHome(){if(!VIS)return;S=MY;MY=null;VIS=null;document.body.classList.remove('visiting');$('#visitBar').hidden=true;$('#visitCm').hidden=true;render();sync()}
 let MREF=null,joinShown=false,memT=null;
 function showJoin(local){if(S.member||joinShown)return;joinShown=true;$('#joinNote').textContent=local?'지금은 계정 정보를 확인할 수 없어서 이 기기에만 저장돼요.':(window.PRUSER&&PRUSER.isAnonymous?'가입 없이 시작했어요. 이 기기에서만 로그인이 유지되니, 다른 기기에서도 쓰려면 나중에 로그아웃 후 Google이나 이메일로 시작해 주세요. ':'')+'처음 한 번만 입력하면 돼요. 이름·교번·학과·중대는 방 정보 카드와 검색에 쓰여요.';const c=S.card||{},cid=window.PRCID||(window.PRUSER&&PRUSER.email&&PRUSER.email.endsWith('@cadet.sangdodae-valley.app')?PRUSER.email.split('@')[0]:'');$('#jn').value=c.name||(window.PRUSER&&PRUSER.displayName)||'';$('#jnum').value=c.num||cid||'';$('#jdept').value=c.dept||'';$('#jco').value=c.co||'';$('#join').hidden=false;setTimeout(()=>$('#jn').focus(),50)}
 async function putMember(){if(!MREF||!S.member)return;try{await MREF.set({...S.member,t:Date.now()})}catch(e){}}
@@ -715,7 +764,7 @@ const joinTimer=0;
   if(w===false){MREF=null;$('#pubnote').textContent='지금은 방을 저장할 수 없어요. 잠시 뒤 다시 시도해 주세요.';$('#pubBtn').disabled=true;return}
   DB=db;try{const cur=await db.doc('rooms/'+id).get();if(cur.exists&&!cur.metadata.fromCache){lastPub='?';const st=(cur.data()||{}).st;
     if(st&&!S.synced&&!VIS){const v=san(st);Object.assign(S,{name:v.name||S.name,status:v.status,card:{...v.card,...(S.member||{})},av:v.av,room:v.room,items:v.items.map((i,n)=>({...i,id:Date.now()+n})),me:v.me,eq:v.eq});
-      refresh()}}S.synced=1;save()}catch(e){}schedPub()}catch(e){}finally{clearTimeout(joinTimer);showJoin(local)}})();
+      refresh()}}S.synced=1;save()}catch(e){}schedPub();setTimeout(loadMyCm,800)}catch(e){}finally{clearTimeout(joinTimer);showJoin(local)}})();
 $('#joinF').addEventListener('submit',e=>{e.preventDefault();const v={name:$('#jn').value.trim(),num:$('#jnum').value.trim(),dept:$('#jdept').value.trim(),co:$('#jco').value.trim()};
   if(!v.name||!v.num||!v.dept||!v.co)return toast('이름, 교번, 학과, 중대를 모두 입력해 주세요');
   S.member=v;S.card={...(S.card||{}),...v};$('#join').hidden=true;refresh();putMember();toast(`${v.name} 생도, 가입을 환영해요!`)});

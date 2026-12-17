@@ -10,6 +10,46 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'nick', 'num', 'co', 'dept', 'st', 't'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 20;
       allow delete: if request.auth != null && request.auth.uid == uid;
+
+      // 방명록: 로그인한 사람은 읽고 쓸 수 있어요. 지우기는 방 주인이나 쓴 사람만.
+      match /guestbook/{id} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['from', 'name', 'text', 't'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+        allow delete: if request.auth != null && (request.auth.uid == uid || resource.data.from == request.auth.uid);
+      }
+
+      // 좋아요: 한 사람당 하나, 자기 좋아요만 누르고 취소해요.
+      match /likes/{liker} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == liker && request.resource.data.keys().hasOnly(['t']);
+        allow delete: if request.auth != null && request.auth.uid == liker;
+      }
+
+      // 선물: 다른 사람 방에만 놓고 가요. 방 주인만 보고 열어요(열면 지워져요).
+      match /gifts/{id} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid != uid
+          && request.resource.data.keys().hasOnly(['from', 'name', 'item', 'msg', 't'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.item is string && request.resource.data.item.size() <= 20
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 100
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+      }
+    }
+
+    // 모두의 채팅: 로그인한 사람은 읽고 쓰고, 자기 글만 지워요.
+    match /chat/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
     // 교번 → 비밀번호 찾기용 이메일. 교번을 알면 한 건씩 읽을 수 있고, 목록은 못 봐요.

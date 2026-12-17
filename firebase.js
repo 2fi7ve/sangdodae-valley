@@ -7,7 +7,7 @@ import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  initializeFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs,
+  initializeFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs, addDoc, orderBy,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js";
 
@@ -53,6 +53,26 @@ const db = {
       }),
     };
   },
+};
+
+// ---------- 커뮤니티: 방명록 · 좋아요 · 선물 · 채팅 ----------
+const me = () => auth.currentUser && auth.currentUser.uid;
+const rows = (q) => q.docs.map((d) => ({ id: d.id, ...d.data() }));
+window.PRCOMM = {
+  gbList: async (owner) => rows(await getDocs(query(collection(fs, "rooms", owner, "guestbook"), orderBy("t", "desc"), limit(50)))),
+  gbAdd: (owner, name, text) => addDoc(collection(fs, "rooms", owner, "guestbook"), { from: me(), name, text, t: Date.now() }),
+  gbDel: (owner, id) => deleteDoc(doc(fs, "rooms", owner, "guestbook", id)),
+  likes: async (owner) => {
+    const q = await getDocs(query(collection(fs, "rooms", owner, "likes"), limit(1000)));
+    return { count: q.size, mine: q.docs.some((d) => d.id === me()) };
+  },
+  like: (owner, on) => (on ? setDoc(doc(fs, "rooms", owner, "likes", me()), { t: Date.now() }) : deleteDoc(doc(fs, "rooms", owner, "likes", me()))),
+  giftSend: (owner, name, item, msg) => addDoc(collection(fs, "rooms", owner, "gifts"), { from: me(), name, item, msg, t: Date.now() }),
+  giftList: async () => rows(await getDocs(query(collection(fs, "rooms", me(), "gifts"), orderBy("t", "desc"), limit(50)))),
+  giftOpen: (id) => deleteDoc(doc(fs, "rooms", me(), "gifts", id)),
+  chatSub: (cb, err) => onSnapshot(query(collection(fs, "chat"), orderBy("t", "desc"), limit(50)), (q) => cb(rows(q).reverse()), err),
+  chatSend: (name, text) => addDoc(collection(fs, "chat"), { uid: me(), name, text, t: Date.now() }),
+  chatDel: (id) => deleteDoc(doc(fs, "chat", id)),
 };
 
 window.PRAUTH = {
