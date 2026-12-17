@@ -466,7 +466,7 @@ const obj=id=>id==='me'?S.me:S.items.find(i=>String(i.id)===id);
 const szc=o=>`<span class="szc"><button class="btn g" data-act="smaller" aria-label="작게">−</button><span>${Math.round((o.s||1)*100)}%</span><button class="btn g" data-act="bigger" aria-label="크게">+</button></span>`;
 function bar(){
   const o=sel&&obj(sel);
-  $('#bar').innerHTML=!o?`<span>가구나 아바타를 끌어서 옮겨 보세요. 누른 뒤 두 손가락을 벌리거나 오므리면 크기가 바뀌어요.</span>`:sel==='me'?`<b>${esc(S.name||'나')}</b>${szc(S.me)}<button class="btn g" data-act="flip">좌우 반전</button><button class="btn" data-act="edit">아바타 꾸미기</button>`:
+  $('#bar').innerHTML=!o?`<span>가구나 아바타를 끌어서 옮겨 보세요. 누른 뒤 두 손가락을 벌리거나 오므리면 크기가 바뀌어요. 키보드에서는 WASD나 방향키로 아바타가 걸어요.</span>`:sel==='me'?`<b>${esc(S.name||'나')}</b>${szc(S.me)}<button class="btn g" data-act="flip">좌우 반전</button><button class="btn" data-act="edit">아바타 꾸미기</button>`:
    `<b>${NAMES[o.t]}</b>${szc(o)}<span class="szc"><button class="btn g" data-act="rotL" aria-label="왼쪽으로 돌리기">↺</button><span>${ang(o)}°</span><button class="btn g" data-act="rotR" aria-label="오른쪽으로 돌리기">↻</button></span><button class="btn g" data-act="color">색 바꾸기</button><button class="btn" data-act="del">빼기</button>`;
 }
 const svg=$('#room');
@@ -482,6 +482,16 @@ svg.addEventListener('wheel',e=>{if(VIS||!sel)return;const o=obj(sel);if(!o)retu
 svg.addEventListener('pointermove',e=>{if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);o.x=clamp(x+drag.dx);o.y=clamp(y+drag.dy);render()});
 const end=e=>{PT.delete(e.pointerId);if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+/* ---------- 키보드로 아바타 움직이기 (WASD · 방향키) ---------- */
+{const KEYS={w:[-1,-1],arrowup:[-1,-1],s:[1,1],arrowdown:[1,1],a:[-1,1],arrowleft:[-1,1],d:[1,-1],arrowright:[1,-1]},held=new Set();let last=0,raf=0,mvT;
+  const typing=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
+  const blocked=()=>VIS||!$('#login').hidden||!$('#join').hidden;
+  const step=ts=>{if(!held.size||blocked()){raf=0;return}const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;let dx=0,dy=0;for(const k of held){dx+=KEYS[k][0];dy+=KEYS[k][1]}
+    const n=Math.hypot(dx,dy);if(n){const v=70*dt/n;S.me.x=clamp(S.me.x+dx*v);S.me.y=clamp(S.me.y+dy*v);const sx=dx-dy;if(sx)S.me.f=sx<0;render()}raf=requestAnimationFrame(step)};
+  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!KEYS[k]||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||blocked())return;e.preventDefault();
+    if(!held.has(k)){held.add(k);if(!raf){last=0;raf=requestAnimationFrame(step)}}});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){clearTimeout(mvT);mvT=setTimeout(save,300)}});
+  addEventListener('blur',()=>{if(held.size){held.clear();save()}});}
 
 /* ---------- panels and shop ---------- */
 const EXTRA={hair:[['pony','포니테일'],['twin','양갈래']],acc:[['sun','선글라스'],['ribbon','리본'],['catband','고양이 귀'],['crown','왕관']],pose:[],
