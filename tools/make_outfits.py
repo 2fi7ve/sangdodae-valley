@@ -8,6 +8,7 @@ from scipy import ndimage
 
 SPR, PARTS, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 PARTS2 = sys.argv[4] if len(sys.argv) > 4 else None  # 동정복·하정복 파츠
+PARTS3 = sys.argv[5] if len(sys.argv) > 5 else None  # 조종복 파츠
 ANIMS = {"attention": 4, "parade_rest": 6, "salute": 8, "march": 8}
 FW, FH = 160, 280
 
@@ -62,6 +63,9 @@ jk = rgba(f"{PARTS}/combat/jacket_blank.png")
 camo = jk[50:130, 70:135, :3]  # 무늬만 있는 부분
 camo_m = lum(camo).mean()
 anchors = {}
+if PARTS3:
+    namep = rgba(f"{PARTS3}/name_patch.png")
+    acadp = rgba(f"{PARTS3}/academy_patch.png")
 if PARTS2:
     pcap = rgba(f"{PARTS2}/common/cap.png")
     cbadge = rgba(f"{PARTS2}/winter/collar_badge.png")
@@ -140,6 +144,9 @@ def landmarks(f, c, side):
     shoes = c["op"] & (c["warm"] | c["ndark"]) & (np.arange(FH)[:, None] > tbot - 3) & ~c["navy"]
     torso = (c["navy"] | c["light"] | c["ndark"] | c["warm"] | c["sat"]) & below & (np.arange(FH)[:, None] < bt) & ~c["skin"]
     torso |= sleeves_low
+    # 경례할 때 얼굴 높이까지 올라간 소매
+    yy_ = np.arange(FH)[:, None]
+    torso |= c["navy"] & (yy_ <= fy1 + 2) & (yy_ > fy0 - 0.3 * fh) & ~keep
     torso &= ~(c["L"] < 22)  # 외곽선은 남겨요
     # 어깨: 얼굴 바로 아래 몸통 행의 좌우 끝
     sh_y = fy1 + 6
@@ -158,7 +165,7 @@ def landmarks(f, c, side):
             best = (xx.mean(), yy.max(), yy.min())
     if best:
         hand = (round(float(best[0]), 1), round(float(best[1]), 1))
-    return dict(legs=(lx0, lx1), hand=hand, face=face, fw=fw, fh=fh, cap=keep, bt=bt, bb=bb, trous=trous, tbot=tbot, shoes=shoes,
+    return dict(facem=(lab == big), legs=(lx0, lx1), hand=hand, face=face, fw=fw, fh=fh, cap=keep, bt=bt, bb=bb, trous=trous, tbot=tbot, shoes=shoes,
                 torso=torso, shoulder=shoulder, hands=hands, bx=(bx0, bx1))
 
 
@@ -176,7 +183,7 @@ def outfit_frame(f, kind, side, i_anim, key):
     cx = (fx0 + fx1) / 2
     navyL = c["L"][c["navy"]].mean() if c["navy"].any() else 50
     # 원래 모자 지우기 (동근무복은 그대로)
-    if kind != "dong":
+    if kind not in ("dong", "flight"):  # 조종복은 근무복 모자를 그대로 써요
         f[m["cap"], 3] = 0
     an = {}
     if kind == "combat":
@@ -236,6 +243,30 @@ def outfit_frame(f, kind, side, i_anim, key):
         hh = w * hat.shape[0] / hat.shape[1]
         y = fy0 + 0.2 * fh - hh
         f, _ = place(f, hat, cx - w / 2 + (fw * 0.06 if side else 0), y, w)
+    elif kind == "flight":
+        OL = (108, 116, 84)
+        body = ((c["navy"] & (np.arange(FH)[:, None] > fy1 - 2)) | m["torso"] | m["trous"]) & ~c["skin"] & ~m["shoes"] & (c["L"] >= 22) & ~m["cap"]
+        bt, bb = m["bt"], m["bb"]
+        bx0, bx1 = m["bx"]
+        beltband = c["op"] & (c["L"] >= 22) & (np.arange(FH)[:, None] >= bt - 1) & (np.arange(FH)[:, None] <= bb + 1) & ~c["skin"]
+        beltband[:, :bx0] = False; beltband[:, bx1 + 1:] = False
+        for y in range(max(0, bt - 1), min(FH, bb + 2)):  # 버클 외곽선까지 덮기
+            xs = np.nonzero(c["op"][y, bx0:bx1 + 1])[0]
+            if len(xs) > 4:
+                beltband[y, bx0 + xs.min() + 2:bx0 + xs.max() - 1] = True
+        body |= beltband
+        Lb = np.where(beltband, navyL, c["L"])
+        f[body, :3] = shade(OL, Lb[body], navyL, 0.7, 1.25)
+        if side != "march":
+            W = bx1 - bx0
+            chest = fy1 + 0.35 * (bt - fy1)
+            f[int(fy1 + 3):int(bb + 14), int(cx):int(cx) + 1, :3] = (160, 165, 150)  # 지퍼
+            f, _ = place(f, namep, cx - W * 0.36, chest - 3, W * 0.25)
+            f, _ = place(f, acadp, cx + W * 0.12, chest - 5, W * 0.2)
+            l, r_, shy = m["shoulder"]
+            tw = r_ - l
+            bw = max(tw * 0.3, W * 0.14)
+            an["boards"] = [[round(l - bw * 0.2, 1), round(shy - 2, 1)], [round(r_ - bw * 0.8, 1), round(shy - 2, 1)], round(bw, 1)]
     elif kind in ("winterdress", "summer"):
         tw = m["shoulder"][1] - m["shoulder"][0]
         l, r_, shy = m["shoulder"]
@@ -282,7 +313,7 @@ def outfit_frame(f, kind, side, i_anim, key):
 
 def run():
     meta = {}
-    kinds = ["ceremonial", "combat"] + (["winterdress", "summer", "dong"] if PARTS2 else [])
+    kinds = ["ceremonial", "combat"] + (["winterdress", "summer", "dong"] if PARTS2 else []) + (["flight"] if PARTS3 else [])
     for kind in kinds:
         meta[kind] = {}
         for anim, n in ANIMS.items():
