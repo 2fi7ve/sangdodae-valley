@@ -135,7 +135,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
     <button role="tab" data-tab="ms" aria-selected="false">미션</button>
     <button role="tab" data-tab="cm" aria-selected="false">소통<span id="cmBadge" class="badge" hidden></span></button>
   </div>
-  <div id="p-av" role="tabpanel">
+  <div id="p-av" role="tabpanel"><a id="go3d" href="3d.html" style="display:block;text-align:center;margin:4px 0 10px;padding:10px;border-radius:12px;background:linear-gradient(90deg,#2a3a70,#4b63b0);color:#fff;font-weight:700;text-decoration:none">🧊 3D 옷장에서 입체로 보기 →</a>
     <div class="me"><svg id="prev" viewBox="-62 -196 124 202"></svg>
       <div><label>닉네임<input id="nm" maxlength="8"></label><label>상태 메시지<input id="st" maxlength="18"></label></div></div>
     <div id="avOpts"></div>
@@ -355,6 +355,7 @@ function chestAt(eq,cx,bot){const L2=t=>MED.filter(m=>m.t===t).flatMap(m=>Array(
   const bw=Bd.length>1?7:9;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(cx-Bd.length*bw/2+j*bw).toFixed(2)}" y="${bot+1}" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});return s}
 const chestOv=(eq,an)=>{const fr=SCHEST[an];if(!fr||!eq)return'';let ov='';fr.forEach(([cx,bot],i)=>{const s=chestAt(eq,cx,bot);if(s)ov+=`<g transform="translate(${i*160},0)">${s}</g>`});return ov};
 function spriteChest(eq,an){const[cx,bot]=(SCHEST[an]||SCHEST.attention).slice(-1)[0],s=chestAt(eq,cx,bot);return s?`<g transform="translate(-46,-157) scale(${(92.3/160).toFixed(4)})">${s}</g>`:''}
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('#go3d');if(!l||typeof S==='undefined'||!S.av)return;const v=S.av,P={attention:'attention',parade_rest:'parade_rest',salute:'salute'};l.href='3d.html?o='+(v.sout||'dong')+'&g='+(v.grade||1)+'&p='+(P[SPOSE[v.pose]]||'attention')},true);
 function avatar(a){
   if(a.kind!=='custom'){const walk=a.walk,so=a.sout||'dong';const an=walk?'march':SPOSE[a.pose]||'attention';return`<ellipse cy="0" rx="27" ry="5.5" fill="#00000026"/>`+(walk?`<g transform="scale(-1,1)">${spriteC(an,RM,so,a.grade,a.bag)}</g>`:spriteC(an,RM,so,a.grade,a.bag,a.eq||(S&&S.eq)||{}))}
   const sk=SKIN[a.skin],hc=HAIRC[a.hairC],hd=shade(hc,-.2),tp=CL[a.top],bt=CL[a.bottom],dk='#2b2340',fem=a.sex==='f';
