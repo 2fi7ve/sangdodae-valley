@@ -45,7 +45,8 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
 .wrap{max-width:1240px;margin:auto;padding:12px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .stage{border-radius:28px;padding:6px;background:radial-gradient(circle at 50% 25%,#ffffffaa,transparent 55%),linear-gradient(160deg,#a8dcff,#ffc2dc);box-shadow:0 6px 0 #2b234030;transition:background .4s}
-.stage{position:relative}
+.stage{position:relative}.stage.town #rack,.stage.town #idc{display:none}
+.vtabs{display:flex;gap:6px;margin-bottom:10px}.vtabs button{flex:1;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:18px Jua,sans-serif}.vtabs [aria-pressed=true]{background:#1c2655;color:#fff;border-color:#1c2655}.visiting .vtabs{display:none}
 .srch{display:flex;gap:8px;margin-bottom:10px}.srch input{margin:0;flex:1}.srch[hidden],.visit[hidden]{display:none}
 .res{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.res:empty{display:none}.res .rrow{display:flex;gap:6px}.res .rrow>button:first-child{flex:1}.res .nbadd{flex:none;justify-content:center;font:400 16px Jua,sans-serif;background:var(--pink);color:#fff;border-color:var(--pink)}.res .nbadd:disabled{background:var(--line);color:var(--mute);border-color:transparent}
 .nbl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--mute)}.nbl:empty{display:none}.nbl .chip{min-height:36px;font-size:14px}
@@ -68,6 +69,7 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
   <form id="srch" class="srch" hidden role="search"><input id="q" type="search" placeholder="이름으로 다른 생도 방 찾기" maxlength="20" autocomplete="off" aria-label="이름 검색"><button class="btn">검색</button></form>
   <div id="nbl" class="nbl"></div><div id="res" class="res" aria-live="polite"></div>
   <div id="visitBar" class="visit" hidden><b id="vname"></b><button class="btn" id="goHome">내 방으로</button></div>
+  <div class="vtabs" role="group" aria-label="보기"><button id="vRoom" aria-pressed="true">내 방</button><button id="vTown" aria-pressed="false">이웃 마을</button></div>
   <div class="stage" id="stage"><div id="rack" aria-label="착용 약장"></div><div id="idc" aria-label="생도 정보"><b id="idn"></b><span id="idnum"></span><span id="iddept"></span><span id="idco"></span></div><svg id="room" viewBox="10 14 380 380" role="img" aria-label="꾸민 방과 아바타"><defs id="defs"></defs><g id="scene"></g></svg></div>
   <div class="bar" id="bar"></div>
   <p class="note">빈 방에서 시작해요. 꾸민 내용은 이 브라우저에만 저장돼요.</p>
@@ -473,17 +475,28 @@ function roomBody(){
   s+=`<g pointer-events="none">${lights()}</g>`;
   return[D,s];
 }
+const plate=t=>`<g transform="translate(200,338)" pointer-events="none"><rect x="-${Math.min(90,16+[...t].length*8)}" y="-14" width="${2*Math.min(90,16+[...t].length*8)}" height="26" rx="13" fill="#1c2655" opacity=".9"/><text y="5" text-anchor="middle" font-size="14" fill="#fff" font-family="Jua,sans-serif">${esc(t)}</text></g>`;
+let VIEW='room';
 function render(){
-  let[D,s]=roomBody();const R=S.room;let x0=10,x1=390;
-  const nbs=VIS?[]:(S.nb||[]).filter(u=>NBD[u]&&NBD[u].st).slice(0,2);
-  if(nbs.length){const keep=S,ks=sel;sel=null;nbs.forEach((u,k)=>{try{S=san(NBD[u].st);const[d2,b2]=roomBody(),tx=k?-360:360,fix=t=>t.replace(/(id="|url\(#)(pL|pR|pF|glow)/g,'$1$2n'+k).replace(/ data-id="/g,' data-x="');
-    D+=fix(d2);s+=`<g data-nb="${esc(u)}" style="cursor:pointer" transform="translate(${tx},0)">${fix(b2)}<g transform="translate(200,398)"><rect x="-60" y="-13" width="120" height="24" rx="12" fill="#1c2655"/><text y="4" text-anchor="middle" font-size="12" fill="#fff" font-family="Jua,sans-serif">${esc(String(NBD[u].name||NBD[u].nick||'이웃'))}의 방</text></g></g>`;x0=Math.min(x0,10+tx);x1=Math.max(x1,390+tx)}catch(e){}});S=keep;sel=ks}
-  $('#defs').innerHTML=D;svg.setAttribute('viewBox',`${x0} 14 ${x1-x0} ${nbs.length?400:380}`);svg.style.aspectRatio=`${x1-x0}/${nbs.length?400:380}`;
+  let[D,s]=roomBody();const R=S.room;const town=VIEW==='town'&&!VIS;let x0=10,y0=14,x1=390,y1=394;
+  if(town){/* 벌집 모양 이웃 마을: 내 방 가운데, 이웃 6칸이 둘레를 맞물려 둘러싸요 */
+    const SLOT=[[340,0],[170,255],[-170,255],[-340,0],[-170,-255],[170,-255]],nbs=(S.nb||[]).slice(0,6),parts=[];
+    parts.push({tx:0,ty:0,html:`<g data-home="1" style="cursor:pointer">${s}${plate('내 방')}</g>`});
+    const keep=S,ks=sel;sel=null;
+    SLOT.forEach(([tx,ty],k)=>{const u=nbs[k],v=u&&NBD[u];let h;
+      if(v&&v.st){try{S=san(v.st);if(!S.name)S.name=String(v.nick||v.name||'').slice(0,8);const[d2,b2]=roomBody(),fix=t=>t.replace(/(id="|url\(#)(pL|pR|pF|glow)/g,'$1$2n'+k).replace(/ data-id="/g,' data-x="');D+=fix(d2);h=`<g data-nb="${esc(u)}" style="cursor:pointer">${fix(b2)}${plate(String(v.name||v.nick||'이웃')+'의 방')}</g>`}catch(e){}}
+      if(!h)h=`<g data-empty="1" style="cursor:pointer"><polygon points="200,30 370,115 370,285 200,370 30,285 30,115" fill="#ffffff2e" stroke="#ffffff99" stroke-width="3" stroke-dasharray="10 8"/><text x="200" y="205" text-anchor="middle" font-size="22" fill="#ffffffd0" font-family="Jua,sans-serif">${u?'불러오는 중':'+ 이웃 추가'}</text></g>`;
+      parts.push({tx,ty,html:h})});
+    S=keep;sel=ks;
+    s=parts.sort((a,b)=>a.ty-b.ty||a.tx-b.tx).map(p=>`<g transform="translate(${p.tx},${p.ty})">${p.html}</g>`).join('');
+    x0=-330;x1=730;y0=-235;y1=635}
+  $('#defs').innerHTML=D;svg.setAttribute('viewBox',`${x0} ${y0} ${x1-x0} ${y1-y0}`);svg.style.aspectRatio=`${x1-x0}/${y1-y0}`;$('#stage').classList.toggle('town',town);
   $('#scene').innerHTML=s;{const c=S.card||{};$('#idn').textContent=c.name||'';$('#idnum').textContent=c.num?'교번 '+c.num:'';$('#iddept').textContent=c.dept||'';$('#idco').textContent=c.co?c.co+(/중대$/.test(c.co)?'':' 중대'):'';$('#idc').hidden=!(c.name||c.num||c.co||c.dept)}$('#rack').innerHTML=rackHTML();$('#stage').classList.toggle('night',R.night);$('#stage').style.background=R.night?'':'radial-gradient(circle at 50% 25%,#ffffffaa,transparent 55%),'+(BG[R.bg]||BG[0]);$('#prev').innerHTML=`<g class="bob">${avatar(S.av)}</g>`;bar();
 }
+function setView(v){VIEW=v;sel=null;$('#vRoom').setAttribute('aria-pressed',v==='room');$('#vTown').setAttribute('aria-pressed',v==='town');render()}
 const obj=id=>id==='me'?S.me:S.items.find(i=>String(i.id)===id);
 const szc=o=>`<span class="szc"><button class="btn g" data-act="smaller" aria-label="작게">−</button><span>${Math.round((o.s||1)*100)}%</span><button class="btn g" data-act="bigger" aria-label="크게">+</button></span>`;
-function bar(){
+function bar(){if(VIEW==='town'&&!VIS){$('#bar').innerHTML='<span>이웃 방을 누르면 크게 구경할 수 있어요. 가운데 내 방을 누르면 돌아가요.</span>';return}
   const o=sel&&obj(sel);
   $('#bar').innerHTML=!o?`<span>가구나 아바타를 끌어서 옮겨 보세요. 누른 뒤 두 손가락을 벌리거나 오므리면 크기가 바뀌어요. 키보드에서는 WASD나 방향키로 아바타가 걸어요.</span>`:sel==='me'?`<b>${esc(S.name||'나')}</b>${szc(S.me)}<button class="btn g" data-act="flip">좌우 반전</button><button class="btn" data-act="edit">아바타 꾸미기</button>`:
    `<b>${NAMES[o.t]}</b>${szc(o)}<span class="szc"><button class="btn g" data-act="rotL" aria-label="왼쪽으로 돌리기">↺</button><span>${ang(o)}°</span><button class="btn g" data-act="rotR" aria-label="오른쪽으로 돌리기">↻</button></span><button class="btn g" data-act="color">색 바꾸기</button><button class="btn" data-act="del">빼기</button>`;
@@ -493,6 +506,7 @@ function world(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const
 const clamp=v=>Math.max(12,Math.min(158,v));
 const PT=new Map();let pinch=null;const pdist=()=>{const[a,b]=[...PT.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
 svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if(nb&&!VIS&&!PT.size){visit(nb.dataset.nb);return}if(VIS)return;
+  if(VIEW==='town'){if(e.target.closest('[data-home]'))setView('room');else if(e.target.closest('[data-empty]')){$('#q').focus();toast('위 검색창에서 이름을 찾아 "이웃 추가"를 눌러 주세요')}return}
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(er){}
   if(PT.size===2&&sel){const o=obj(sel);if(o){pinch={d0:pdist(),s0:o.s||1};drag=null;return}}
   if(PT.size>1)return;const g=e.target.closest('[data-id]');if(!g){sel=null;render();return}
@@ -504,7 +518,7 @@ const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;setTimeout(re
 /* ---------- 키보드로 아바타 움직이기 (WASD · 방향키) ---------- */
 {const KEYS={w:[-1,-1],arrowup:[-1,-1],s:[1,1],arrowdown:[1,1],a:[-1,1],arrowleft:[-1,1],d:[1,-1],arrowright:[1,-1]},held=new Set();let last=0,raf=0,mvT;
   const typing=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
-  const blocked=()=>VIS||!$('#login').hidden||!$('#join').hidden;
+  const blocked=()=>VIS||VIEW==='town'||!$('#login').hidden||!$('#join').hidden;
   const step=ts=>{if(!held.size||blocked()){raf=0;return}const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;let dx=0,dy=0;for(const k of held){dx+=KEYS[k][0];dy+=KEYS[k][1]}
     const n=Math.hypot(dx,dy);if(n){const v=70*dt/n;S.me.x=clamp(S.me.x+dx*v);S.me.y=clamp(S.me.y+dy*v);const sx=dx-dy;if(sx)S.me.f=sx<0;WALK=true;render()}raf=requestAnimationFrame(step)};
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!KEYS[k]||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||blocked())return;e.preventDefault();
@@ -580,8 +594,9 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let resetArm=false;
 const bag=list=>{const inv=S.inv||(S.inv={});for(const i of list)if(Object.hasOwn(NAMES,i.t))inv[i.t]=(inv[i.t]||0)+1;buildPanels()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='vRoom'){setView('room');return}if(b.id==='vTown'){setView('town');return}
   if(d.visit){visit(d.visit);return}
-  if(d.nbadd){const nb=S.nb||(S.nb=[]);if(nb.includes(d.nbadd))return;if(nb.length>=2)return toast('이웃은 양옆에 2명까지 붙일 수 있어요');const v=RES[d.nbadd];if(v)NBD[d.nbadd]=v;nb.push(d.nbadd);watchNb();b.disabled=true;b.textContent='이웃';save();render();renderNb();toast(`${String((v&&(v.name||v.nick))||'이웃')}님 방을 옆에 붙였어요`);return}
+  if(d.nbadd){const nb=S.nb||(S.nb=[]);if(nb.includes(d.nbadd))return;if(nb.length>=6)return toast('이웃은 6명까지 둘 수 있어요. 벌집 한 바퀴가 꽉 찼어요');const v=RES[d.nbadd];if(v)NBD[d.nbadd]=v;nb.push(d.nbadd);watchNb();b.disabled=true;b.textContent='이웃';save();render();renderNb();toast(`${String((v&&(v.name||v.nick))||'이웃')}님을 이웃으로 추가했어요. "이웃 마을"에서 볼 수 있어요`);return}
   if(d.nbdel){S.nb=(S.nb||[]).filter(x=>x!==d.nbdel);if(NBU[d.nbdel]){NBU[d.nbdel]();delete NBU[d.nbdel]}delete NBD[d.nbdel];save();render();renderNb();return}if(b.id==='goHome'){goHome();return}if(VIS)return;
   if(d.k){const[a,k]=d.k.split('.');S[a][k]=b.classList.contains('sw')?+d.v:d.v;if(d.k==='av.sex')S.av.hair=d.v==='m'?'short':'long';if(d.k==='av.kind')buildPanels();refresh();return}
   if(b.id==='faceBtn'){faceOpen=!faceOpen;$('#faceBox').hidden=!faceOpen;b.setAttribute('aria-expanded',faceOpen);b.textContent=faceOpen?'표정 편집 닫기':'표정 편집';return}
@@ -669,7 +684,7 @@ $('#srch').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q'
     hits.forEach(d=>RES[d.id]=d.data());
     out.innerHTML=hits.length?hits.map(d=>{const v=d.data();const isMe=d.id===UID,isNb=(S.nb||[]).includes(d.id);return`<div class="rrow"><button data-visit="${esc(d.id)}"><b>${esc(String(v.name||v.nick||'이름 없음'))}${d.id===UID?' (나)':''}</b><span>${esc([v.dept?String(v.dept):'',v.co?String(v.co)+(/중대$/.test(String(v.co))?'':' 중대'):'',v.num?'교번 '+String(v.num):''].filter(Boolean).join(' · '))}</span></button>${isMe?'':`<button class="nbadd" data-nbadd="${esc(d.id)}" ${isNb?'disabled':''}>${isNb?'이웃':'이웃 추가'}</button>`}</div>`}).join(''):`<p class="note">그 이름으로 공개된 방이 없어요. (지금 공개된 방 ${snap.docs.length}개)</p>`}
   catch(err){out.innerHTML='<p class="note">검색하지 못했어요 ('+esc(String(err&&err.code||'unknown'))+'). '+(err&&err.code==='permission-denied'?'Firebase 보안 규칙을 확인해 주세요.':'잠시 뒤 다시 해 보세요.')+'</p>'}});
-function visit(id){const v=RES[id]||NBD[id];if(!v||!v.st)return;if(!VIS)MY=S;S=san(v.st);VIS=id;sel=null;document.body.classList.add('visiting');
+function visit(id){const v=RES[id]||NBD[id];if(!v||!v.st)return;if(!VIS)MY=S;S=san(v.st);if(!S.name)S.name=String(v.nick||v.name||'').slice(0,8);VIS=id;sel=null;document.body.classList.add('visiting');
   $('#vname').textContent=(String(v.name||v.nick||'이름 없음'))+'의 방';$('#visitBar').hidden=false;$('#res').innerHTML='';render();$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function goHome(){if(!VIS)return;S=MY;MY=null;VIS=null;document.body.classList.remove('visiting');$('#visitBar').hidden=true;render();sync()}
 let MREF=null,joinShown=false,memT=null;
