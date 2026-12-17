@@ -77,22 +77,46 @@ window.PRCOMM = {
 
 window.PRAUTH = {
   google: () => signInWithPopup(auth, new GoogleAuthProvider()),
-  // 교번 로그인: 교번 → 가입 때 적은 이메일을 찾아서 로그인해요
+  // 교번 로그인: 교번 → 가입 때 적은 이메일을 찾아서 로그인해요. 짝이 없으면 한 번만 이메일을 물어봐요.
   cadet: async (id, pw, email) => {
     const key = id.toLowerCase();
     const ref = doc(fs, "cadets", key);
     const snap = await getDoc(ref);
-    if (snap.exists() && snap.data().email) return signInWithEmailAndPassword(auth, snap.data().email, pw);
+    const ensureMap = async (em, uid) => {
+      try {
+        const cur = await getDoc(ref);
+        if (!cur.exists()) await setDoc(ref, { email: em, uid });
+        return false;
+      } catch (e) {
+        return true; // 짝 저장 실패 (보안 규칙 확인 필요)
+      }
+    };
+    if (snap.exists() && snap.data().email) {
+      const cred = await signInWithEmailAndPassword(auth, snap.data().email, pw);
+      return { cred };
+    }
     // 이메일 없이 먼저 가입했던 교번(예전 방식)
     try {
-      return await signInWithEmailAndPassword(auth, key + "@cadet.sangdodae-valley.app", pw);
+      return { cred: await signInWithEmailAndPassword(auth, key + "@cadet.sangdodae-valley.app", pw) };
     } catch (err) {
-      if (snap.exists() || (err.code !== "auth/invalid-credential" && err.code !== "auth/user-not-found")) throw err;
+      if (err.code !== "auth/invalid-credential" && err.code !== "auth/user-not-found") throw err;
     }
     if (!email) throw Object.assign(new Error("need email"), { code: "pr/need-email" });
-    const cred = await createUserWithEmailAndPassword(auth, email, pw);
-    await setDoc(ref, { email, uid: cred.user.uid });
-    return cred;
+    // 이미 이 이메일로 가입했으면 로그인하고 짝을 다시 저장해요
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, pw);
+      return { cred, mapFailed: await ensureMap(email, cred.user.uid) };
+    } catch (err) {
+      if (err.code !== "auth/invalid-credential" && err.code !== "auth/user-not-found") throw err;
+    }
+    let cred;
+    try {
+      cred = await createUserWithEmailAndPassword(auth, email, pw);
+    } catch (err) {
+      if (err.code === "auth/email-already-in-use") throw Object.assign(new Error("wrong pw"), { code: "auth/invalid-credential" });
+      throw err;
+    }
+    return { cred, mapFailed: await ensureMap(email, cred.user.uid) };
   },
   // 비밀번호 찾기: 교번에 등록된 이메일로 재설정 메일을 보내요
   reset: async (id) => {
