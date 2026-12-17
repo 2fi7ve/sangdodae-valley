@@ -68,8 +68,9 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
 
 <style>
 .panel{background:var(--card);border-radius:26px;padding:16px;box-shadow:0 6px 0 #2b234022}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px;border-radius:18px;background:var(--line)}
-.tabs button{min-height:46px;border:0;border-radius:14px;background:transparent;font:18px Jua,sans-serif;padding:0 2px}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;border-radius:18px;background:var(--line)}
+.tabs button{min-height:46px;border:0;border-radius:14px;background:transparent;font:17px Jua,sans-serif;padding:0 2px}@media(max-width:480px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mis{display:grid;gap:10px;margin-top:14px}.mcardx{border:2px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--tile);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}.mcardx.done{opacity:.6}.mcardx b{font:400 20px Jua,sans-serif}.mcardx .tg{color:var(--mute);font-size:14px}.mcardx .in{display:flex;gap:6px;align-items:center;grid-column:1/-1}.mcardx input{margin:0;width:7em}.mcardx .rw{font:400 17px Jua,sans-serif;color:var(--pink);white-space:nowrap}
 .tabs [aria-selected=true]{background:var(--pink);color:#fff}
 .grp{margin-top:16px}.grp h3{font:400 17px Jua,sans-serif;margin:0 0 7px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -109,6 +110,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
     <button role="tab" data-tab="rm" aria-selected="false">방</button>
     <button role="tab" data-tab="fu" aria-selected="false">가구</button>
     <button role="tab" data-tab="sh" aria-selected="false">상점</button>
+    <button role="tab" data-tab="ms" aria-selected="false">미션</button>
   </div>
   <div id="p-av" role="tabpanel">
     <div class="me"><svg id="prev" viewBox="-62 -196 124 202"></svg>
@@ -124,6 +126,10 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
     <div class="mdtop"><svg id="chestPrev" viewBox="-28 -92 56 43" aria-label="가슴 장착 미리보기"></svg><div><p class="note" id="mdcount"></p><button class="btn g" id="unequip">전체 해제</button></div></div>
     <p class="note">약장은 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 같은 약장도 여러 개 달 수 있어요. 동근무복·동정복·하정복에 보여요.</p>
     <div class="grp"><div class="row" id="mfil"></div></div><div class="grp"><div class="furn" id="mlist"></div></div>
+  </div>
+  <div id="p-ms" role="tabpanel" hidden>
+    <div class="grp"><h3>오늘의 미션</h3><p class="note">한 미션을 끝낼 때마다 300코인을 받아요. 미션은 매일 자정에 새로 열려요. 한 만큼 적고 완료를 눌러 주세요.</p></div>
+    <div class="mis" id="mis"></div>
   </div>
   <div id="p-sh" role="tabpanel" hidden>
     <div class="coin"><b id="coins"></b><button class="btn" id="daily">출석 보상 +100</button></div>
@@ -517,7 +523,12 @@ function buildMed(){const eq=S.eq||{};
   const t=k=>MED.filter(x=>x.t===k).reduce((n,x)=>n+(eq[x.id]||0),0);$('#mdcount').textContent=`약장 ${t('약장')}/12 · 윙 ${t('윙')}/1 · 휘장 ${t('휘장')}/3`;
   $('#chestPrev').innerHTML=avatar({...S.av,pose:'attention',gear:{...(S.av.gear||{}),vest:false,harness:false,kit:false}});
 }
+const MIS=[['push','푸쉬업',30,'회'],['sit','윗몸 일으키기',30,'회'],['run','달리기',3,'km']],MREW=300;
+function buildMis(){const t=today(),m=S.mis&&S.mis.date===t?S.mis:{date:t,done:{}};const n=MIS.filter(([k])=>m.done[k]).length;
+  $('#mis').innerHTML=MIS.map(([k,name,goal,u])=>{const d=m.done[k];return`<div class="mcardx${d?' done':''}"><b>${name}</b><span class="rw">${d?'완료!':'+'+MREW+' 코인'}</span><span class="tg">목표 ${goal}${u}</span><span></span>
+    ${d?`<span class="tg" style="grid-column:1/-1">오늘 ${d}${u} 해냈어요. 내일 또 만나요!</span>`:`<span class="in"><input id="mi-${k}" type="number" inputmode="decimal" min="0" step="${u==='km'?'0.1':'1'}" placeholder="${goal}" aria-label="${name} 한 만큼 (${u})"><span>${u}</span><button class="btn" data-mis="${k}">완료</button></span>`}</div>`}).join('')+`<p class="note">오늘 ${n}/${MIS.length}개 완료</p>`}
 function sync(){
+  buildMis();
   document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',!!(S.av.gear||{})[b.dataset.g]));buildMed();
   document.querySelectorAll('[data-k]').forEach(b=>{const[a,k]=b.dataset.k.split('.');b.setAttribute('aria-pressed',String(S[a][k])===b.dataset.v)});
   document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!S.room.deco[b.dataset.t]));
@@ -540,6 +551,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.preset){const[eyes,brow,mouth,blush,fx]=PRESET[d.preset];Object.assign(S.av,{eyes,brow,mouth,blush,fx});refresh();return}
   if(d.dz){const ds=S.room.ds||(S.room.ds={});ds[d.dz]=Math.round(Math.min(1.8,Math.max(.5,(ds[d.dz]||1)+ +d.dd*.1))*10)/10;refresh();return}
   if(d.goshop){$('[data-tab=sh]').click();return}
+  if(d.mis){const k=d.mis,[,name,goal,u]=MIS.find(x=>x[0]===k),v=parseFloat($('#mi-'+k).value);const t=today();if(!S.mis||S.mis.date!==t)S.mis={date:t,done:{}};
+    if(S.mis.done[k])return toast('오늘은 이미 완료한 미션이에요');if(!(v>=goal))return toast(`${name} 목표는 ${goal}${u}예요. 목표만큼 하고 적어 주세요`);
+    S.mis.done[k]=v;S.coins+=MREW;refresh();toast(`${name} 미션 완료! ${MREW}코인을 받았어요`);return}
   if(d.g){const G=S.av.gear||(S.av.gear={});G[d.g]=!G[d.g];refresh();return}
   if(d.mf){mf=d.mf;buildMed();return}
   if(d.eq){const m=MED.find(x=>x.id===d.eq),eq=S.eq||(S.eq={}),tot=MED.filter(x=>x.t===m.t).reduce((n,x)=>n+(eq[x.id]||0),0);
