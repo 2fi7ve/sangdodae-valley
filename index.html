@@ -56,7 +56,7 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
 .stage.night{background:radial-gradient(circle at 70% 20%,#ffffff22,transparent 40%),linear-gradient(160deg,#25295e,#5a3a7a)}
 #room{display:block;width:100%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
 #room [data-id]{cursor:grab}
-.bob{animation:bob 2.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+.bob{animation:bob 2.6s ease-in-out infinite}.breathe{animation:breathe 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes breathe{50%{transform:scaleY(1.013) translateY(-.4px)}}@keyframes bob{50%{transform:translateY(-3px)}}
 .blink{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:56px;padding:10px 4px 0}
 .bar b{font:400 19px Jua;margin-right:auto}.szc{display:inline-flex;align-items:center;gap:4px}.szc .btn{width:44px;padding:0;font-size:22px}.szc>span{min-width:46px;text-align:center;font-weight:700;color:var(--ink)}.bar span{color:var(--mute);font-size:15px}
@@ -301,7 +301,7 @@ function arm(side,p,col,sleeve,hand,sx,anim){
   return s;
 }
 /* ---------- 동근무복 캐릭터 (스프라이트 애니메이션) ---------- */
-const ANIM={attention:{src:'attention.png',d:[250,250,250,250]},parade_rest:{src:'parade_rest.png',d:[180,120,120,180,180,300]},
+const ANIM={attention:{src:'attention.png',d:[250,250,250,250]},parade_rest:{src:'parade_rest.png',d:[180,120,120,180,180,300],once:1},
   salute:{src:'salute.png',d:[120,120,120,180,180,180,120,220]},march:{src:'march.png',d:[110,110,110,110,110,110,110,110]}};
 const SPOSE={attention:'attention',rest:'parade_rest',salute:'salute',hips:'attention'},KIND=[['sprite','동근무복 캐릭터'],['custom','직접 꾸미기']];
 let WALK=false;
@@ -310,8 +310,14 @@ const OANC={"combat":{"attention":[{"cap":[62.9,21.4,25.6],"collar":[[47.5,143.0
 const spriteC=(anim,still,out,grade)=>{const A=ANIM[anim],f=still?{salute:4,parade_rest:5}[anim]||0:0,o=SOUT.some(([k])=>k===out)?out:'dong',src=o==='dong'?A.src:o+'_'+A.src;
   let ov='';if(o==='combat'){const g=[1,2,3,4].includes(+grade)?+grade:1,an=(OANC.combat||{})[anim]||[];an.forEach((p,i)=>{if(p.cap){const[x,y,w]=p.cap;ov+=`<image href="rank_${g}.png" x="${(i*160+x).toFixed(1)}" y="${y}" width="${w}" height="${w}"/>`}
     if(p.collar){const[[ax,ay],[bx,by],w]=p.collar;ov+=`<image href="rank_${g}.png" x="${(i*160+ax).toFixed(1)}" y="${ay}" width="${w}" height="${w}"/><image href="rank_${g}.png" x="${(i*160+bx).toFixed(1)}" y="${by}" width="${w}" height="${w}"/>`}})}
-  return`<svg class="${still?'':'spr'}" data-a="${anim}" x="-46" y="-157" width="92.3" height="161.6" viewBox="${f*160} 0 160 280" overflow="hidden"><image href="${src}" width="${A.d.length*160}" height="280"/>${ov}</svg>`};
-{const tick=()=>{const t=performance.now();for(const el of document.querySelectorAll('svg.spr')){const A=ANIM[el.dataset.a];if(!A)continue;const tot=A.d.reduce((x,y)=>x+y,0);let m=t%tot,i=0;while(m>=A.d[i]){m-=A.d[i];i++}
+  const once=A.once&&!still,f0=once&&T0now()-T0[anim]>A.d.reduce((x,y)=>x+y,0)?A.d.length-1:f;
+  return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="-157" width="92.3" height="161.6" viewBox="${f0*160} 0 160 280" overflow="hidden"><image href="${src}" width="${A.d.length*160}" height="280"/>${ov}</svg></g>`};
+// 열중 쉬어: 한 번 동작한 뒤 마지막 자세로 멈춰서 숨쉬듯 살짝만 움직여요
+const T0now=()=>typeof performance!=='undefined'?performance.now():0,T0={parade_rest:T0now()};
+const replay=an=>{T0[an]=T0now()};
+{const tick=()=>{const t=performance.now();for(const el of document.querySelectorAll('svg.spr')){const A=ANIM[el.dataset.a];if(!A)continue;const tot=A.d.reduce((x,y)=>x+y,0);let m=t%tot,i=0;
+    if(A.once){m=t-(+el.dataset.t0||0);const done=m>=tot;if(el.parentNode&&el.parentNode.classList)el.parentNode.classList.toggle('breathe',done);if(done)m=tot-1}
+    while(m>=A.d[i]){m-=A.d[i];i++}
     const vb=`${i*160} 0 160 280`;if(el.getAttribute('viewBox')!==vb)el.setAttribute('viewBox',vb)}requestAnimationFrame(tick)};if(!RM&&typeof requestAnimationFrame==='function')requestAnimationFrame(tick)}
 // 동근무복 캐릭터 왼쪽 가슴(화면 오른쪽)에 다는 약장·윙, 오른쪽 주머니의 휘장 (프레임 좌표)
 const SCHEST={attention:[95,160.5],parade_rest:[94,168.5],salute:[96,169.5]};
@@ -518,7 +524,7 @@ svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if
 svg.addEventListener('wheel',e=>{if(VIS||!sel)return;const o=obj(sel);if(!o)return;e.preventDefault();o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)*(e.deltaY<0?1.06:1/1.06)))*100)/100;render();clearTimeout(wT);wT=setTimeout(save,400)},{passive:false});let wT;
 svg.addEventListener('pointermove',e=>{if(drag&&sel==='me'&&!WALK){WALK=true}if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);{const nx=clamp(x+drag.dx),ny=clamp(y+drag.dy);if(sel==='me'){const sx=(nx-o.x)-(ny-o.y);if(Math.abs(sx)>.3)o.f=sx<0}o.x=nx;o.y=ny}render()});
-const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;replay('parade_rest');setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 /* ---------- 키보드로 아바타 움직이기 (WASD · 방향키) ---------- */
 {const KEYS={w:[-1,-1],arrowup:[-1,-1],s:[1,1],arrowdown:[1,1],a:[-1,1],arrowleft:[-1,1],d:[1,-1],arrowright:[1,-1]},held=new Set();let last=0,raf=0,mvT;
   const typing=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
@@ -527,7 +533,7 @@ const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;setTimeout(re
     const n=Math.hypot(dx,dy);if(n){const v=70*dt/n;S.me.x=clamp(S.me.x+dx*v);S.me.y=clamp(S.me.y+dy*v);const sx=dx-dy;if(sx)S.me.f=sx<0;WALK=true;render()}raf=requestAnimationFrame(step)};
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!KEYS[k]||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||blocked())return;e.preventDefault();
     if(!held.has(k)){held.add(k);if(!raf){last=0;raf=requestAnimationFrame(step)}}});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){WALK=false;render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){WALK=false;replay('parade_rest');render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
   addEventListener('blur',()=>{if(held.size){held.clear();save()}});}
 
 /* ---------- panels and shop ---------- */
@@ -602,7 +608,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.visit){visit(d.visit);return}
   if(d.nbadd){const nb=S.nb||(S.nb=[]);if(nb.includes(d.nbadd))return;if(nb.length>=6)return toast('이웃은 6명까지 둘 수 있어요. 벌집 한 바퀴가 꽉 찼어요');const v=RES[d.nbadd];if(v)NBD[d.nbadd]=v;nb.push(d.nbadd);watchNb();b.disabled=true;b.textContent='이웃';save();render();renderNb();toast(`${String((v&&(v.name||v.nick))||'이웃')}님을 이웃으로 추가했어요. "이웃 마을"에서 볼 수 있어요`);return}
   if(d.nbdel){S.nb=(S.nb||[]).filter(x=>x!==d.nbdel);if(NBU[d.nbdel]){NBU[d.nbdel]();delete NBU[d.nbdel]}delete NBD[d.nbdel];save();render();renderNb();return}if(b.id==='goHome'){goHome();return}if(VIS)return;
-  if(d.k){const[a,k]=d.k.split('.');S[a][k]=b.classList.contains('sw')?+d.v:d.v;if(d.k==='av.sex')S.av.hair=d.v==='m'?'short':'long';if(d.k==='av.kind'||d.k==='av.sout')buildPanels();refresh();return}
+  if(d.k){const[a,k]=d.k.split('.');S[a][k]=b.classList.contains('sw')?+d.v:d.v;if(d.k==='av.sex')S.av.hair=d.v==='m'?'short':'long';if(d.k==='av.kind'||d.k==='av.sout')buildPanels();if(d.k==='av.pose'&&d.v==='rest')replay('parade_rest');refresh();return}
   if(b.id==='faceBtn'){faceOpen=!faceOpen;$('#faceBox').hidden=!faceOpen;b.setAttribute('aria-expanded',faceOpen);b.textContent=faceOpen?'표정 편집 닫기':'표정 편집';return}
   if(d.preset){const[eyes,brow,mouth,blush,fx]=PRESET[d.preset];Object.assign(S.av,{eyes,brow,mouth,blush,fx});refresh();return}
   if(d.dz){const ds=S.room.ds||(S.room.ds={});ds[d.dz]=Math.round(Math.min(1.8,Math.max(.5,(ds[d.dz]||1)+ +d.dd*.1))*10)/10;refresh();return}
