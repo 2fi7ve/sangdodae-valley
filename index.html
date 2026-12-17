@@ -523,7 +523,7 @@ function buildMed(){const eq=S.eq||{};
   const t=k=>MED.filter(x=>x.t===k).reduce((n,x)=>n+(eq[x.id]||0),0);$('#mdcount').textContent=`약장 ${t('약장')}/12 · 윙 ${t('윙')}/1 · 휘장 ${t('휘장')}/3`;
   $('#chestPrev').innerHTML=avatar({...S.av,pose:'attention',gear:{...(S.av.gear||{}),vest:false,harness:false,kit:false}});
 }
-const MIS=[['push','푸쉬업',30,'회'],['sit','윗몸 일으키기',30,'회'],['run','달리기',3,'km']],MREW=300;
+const MIS=[['push','푸쉬업',60,'회'],['sit','윗몸 일으키기',70,'회'],['run','달리기',3,'km']],MREW=300;
 function buildMis(){const t=today(),m=S.mis&&S.mis.date===t?S.mis:{date:t,done:{}};const n=MIS.filter(([k])=>m.done[k]).length;
   $('#mis').innerHTML=MIS.map(([k,name,goal,u])=>{const d=m.done[k];return`<div class="mcardx${d?' done':''}"><b>${name}</b><span class="rw">${d?'완료!':'+'+MREW+' 코인'}</span><span class="tg">목표 ${goal}${u}</span><span></span>
     ${d?`<span class="tg" style="grid-column:1/-1">오늘 ${d}${u} 해냈어요. 내일 또 만나요!</span>`:`<span class="in"><input id="mi-${k}" type="number" inputmode="decimal" min="0" step="${u==='km'?'0.1':'1'}" placeholder="${goal}" aria-label="${name} 한 만큼 (${u})"><span>${u}</span><button class="btn" data-mis="${k}">완료</button></span>`}</div>`}).join('')+`<p class="note">오늘 ${n}/${MIS.length}개 완료</p>`}
