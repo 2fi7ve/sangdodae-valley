@@ -81,7 +81,8 @@ window.PRAUTH = {
   cadet: async (id, pw, email) => {
     const key = id.toLowerCase();
     const ref = doc(fs, "cadets", key);
-    const snap = await getDoc(ref);
+    let snap = null;
+    try { snap = await getDoc(ref); } catch (e) { snap = null; } // 규칙 문제로 못 읽어도 계속 진행
     const ensureMap = async (em, uid) => {
       try {
         const cur = await getDoc(ref);
@@ -91,7 +92,7 @@ window.PRAUTH = {
         return true; // 짝 저장 실패 (보안 규칙 확인 필요)
       }
     };
-    if (snap.exists() && snap.data().email) {
+    if (snap && snap.exists() && snap.data().email) {
       const cred = await signInWithEmailAndPassword(auth, snap.data().email, pw);
       return { cred };
     }
