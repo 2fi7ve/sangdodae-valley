@@ -4,6 +4,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
   signOut, setPersistence, browserLocalPersistence,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs,
@@ -56,6 +57,23 @@ const db = {
 
 window.PRAUTH = {
   google: () => signInWithPopup(auth, new GoogleAuthProvider()),
+  // 교번 로그인: 교번을 내부용 주소로 바꿔서 써요 (메일은 보내지 않아요)
+  cadet: async (id, pw) => {
+    const em = id.toLowerCase() + "@cadet.sangdodae-valley.app";
+    try {
+      return await signInWithEmailAndPassword(auth, em, pw);
+    } catch (err) {
+      if (err && (err.code === "auth/invalid-credential" || err.code === "auth/user-not-found")) {
+        try {
+          return await createUserWithEmailAndPassword(auth, em, pw);
+        } catch (e2) {
+          if (e2 && e2.code === "auth/email-already-in-use") throw err; // 이미 있는 교번 → 비밀번호가 틀린 것
+          throw e2;
+        }
+      }
+      throw err;
+    }
+  },
   out: () => signOut(auth),
 };
 
