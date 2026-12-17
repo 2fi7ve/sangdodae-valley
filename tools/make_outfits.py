@@ -7,6 +7,7 @@ from PIL import Image
 from scipy import ndimage
 
 SPR, PARTS, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+PARTS2 = sys.argv[4] if len(sys.argv) > 4 else None  # 동정복·하정복 파츠
 ANIMS = {"attention": 4, "parade_rest": 6, "salute": 8, "march": 8}
 FW, FH = 160, 280
 
@@ -61,6 +62,9 @@ jk = rgba(f"{PARTS}/combat/jacket_blank.png")
 camo = jk[50:130, 70:135, :3]  # 무늬만 있는 부분
 camo_m = lum(camo).mean()
 anchors = {}
+if PARTS2:
+    pcap = rgba(f"{PARTS2}/common/cap.png")
+    cbadge = rgba(f"{PARTS2}/winter/collar_badge.png")
 
 
 def classify(f):
@@ -123,15 +127,38 @@ def landmarks(f, c, side):
     trous = body_navy & (np.arange(FH)[:, None] > bb)
     ty = np.nonzero(trous.any(1))[0]
     tbot = ty.max() if len(ty) else 250
+    # 다리 폭: 아래쪽 바지 줄의 좌우 끝 → 그 바깥 남색은 소매(팔)
+    lr = [np.nonzero(trous[y])[0] for y in range(max(0, tbot - 30), max(1, tbot - 8))]
+    lr = [x for x in lr if len(x)]
+    if lr and side != "march":
+        lx0 = int(np.percentile([x.min() for x in lr], 20)); lx1 = int(np.percentile([x.max() for x in lr], 80))
+    else:
+        lx0, lx1 = 0, FW
+    xs_ = np.arange(FW)[None, :]
+    sleeves_low = body_navy & (np.arange(FH)[:, None] >= bt - 1) & ((xs_ < lx0 - 1) | (xs_ > lx1 + 1))
+    trous = trous & ~sleeves_low
     shoes = c["op"] & (c["warm"] | c["ndark"]) & (np.arange(FH)[:, None] > tbot - 3) & ~c["navy"]
     torso = (c["navy"] | c["light"] | c["ndark"] | c["warm"] | c["sat"]) & below & (np.arange(FH)[:, None] < bt) & ~c["skin"]
+    torso |= sleeves_low
     torso &= ~(c["L"] < 22)  # 외곽선은 남겨요
     # 어깨: 얼굴 바로 아래 몸통 행의 좌우 끝
     sh_y = fy1 + 6
     row = np.nonzero(body_navy[sh_y])[0]
     shoulder = (row.min(), row.max(), sh_y) if len(row) else (bx0, bx1, sh_y)
     hands = c["skin"] & (np.arange(FH)[:, None] > fy1 + 4)
-    return dict(face=face, fw=fw, fh=fh, cap=keep, bt=bt, bb=bb, trous=trous, tbot=tbot, shoes=shoes,
+    # 화면 오른쪽 손(가방 드는 손)
+    hand = None
+    lab3, n3 = ndimage.label(hands)
+    best = None
+    for i in range(1, n3 + 1):
+        yy, xx = np.nonzero(lab3 == i)
+        if len(yy) < 8 or yy.mean() < fy1 + 30:
+            continue
+        if best is None or xx.mean() > best[0]:
+            best = (xx.mean(), yy.max(), yy.min())
+    if best:
+        hand = (round(float(best[0]), 1), round(float(best[1]), 1))
+    return dict(legs=(lx0, lx1), hand=hand, face=face, fw=fw, fh=fh, cap=keep, bt=bt, bb=bb, trous=trous, tbot=tbot, shoes=shoes,
                 torso=torso, shoulder=shoulder, hands=hands, bx=(bx0, bx1))
 
 
@@ -148,8 +175,9 @@ def outfit_frame(f, kind, side, i_anim, key):
     fw, fh = m["fw"], m["fh"]
     cx = (fx0 + fx1) / 2
     navyL = c["L"][c["navy"]].mean() if c["navy"].any() else 50
-    # 원래 모자 지우기
-    f[m["cap"], 3] = 0
+    # 원래 모자 지우기 (동근무복은 그대로)
+    if kind != "dong":
+        f[m["cap"], 3] = 0
     an = {}
     if kind == "combat":
         tex = np.tile(camo, (FH // camo.shape[0] + 1, FW // camo.shape[1] + 1, 1))[:FH, :FW]
@@ -208,12 +236,54 @@ def outfit_frame(f, kind, side, i_anim, key):
         hh = w * hat.shape[0] / hat.shape[1]
         y = fy0 + 0.2 * fh - hh
         f, _ = place(f, hat, cx - w / 2 + (fw * 0.06 if side else 0), y, w)
+    elif kind in ("winterdress", "summer"):
+        tw = m["shoulder"][1] - m["shoulder"][0]
+        l, r_, shy = m["shoulder"]
+        bt = m["bt"]
+        tor = m["torso"]
+        if kind == "winterdress":
+            f[tor, :3] = shade((44, 50, 86), c["L"][tor], navyL, 0.7, 1.12)
+            if side != "march":
+                f[int(fy1 + 4):int(bt), int(cx):int(cx) + 1, :3] = (18, 18, 26)  # 가운데 여밈선
+                # 소매 끝 검은 띠
+                lab3, n3 = ndimage.label(m["hands"])
+                for i in range(1, n3 + 1):
+                    yy, xx = np.nonzero(lab3 == i)
+                    if len(yy) < 8 or yy.mean() < fy1 + 30:
+                        continue
+                    y0 = yy.min()
+                    band = c["navy"] & (np.arange(FH)[:, None] >= y0 - 7) & (np.arange(FH)[:, None] <= y0 - 4)
+                    band[:, :max(0, xx.min() - 6)] = False; band[:, xx.max() + 7:] = False
+                    f[band, :3] = (22, 22, 30)
+                # 깃 모표
+                bw = fw * 0.2
+                f, _ = place(f, cbadge, cx - fw * 0.36, fy1 - 2, bw)
+                f, _ = place(f, cbadge, cx + fw * 0.16, fy1 - 2, bw)
+        else:
+            f[tor, :3] = shade((247, 248, 251), c["L"][tor], navyL, 0.84, 1.02)
+            if i_anim in ("attention", "parade_rest") and side != "march":
+                # 반팔: 팔 아래쪽은 맨살
+                core0, core1 = m["legs"][0] - 1, m["legs"][1] + 1
+                xs = np.arange(FW)[None, :]
+                ys = np.arange(FH)[:, None]
+                arm = tor & ((xs < core0) | (xs > core1)) & (ys > shy + 0.42 * (bt - shy))
+                f[arm, :3] = shade((252, 219, 190), c["L"][arm], navyL, 0.85, 1.0)
+        # 정모
+        w = fw * 1.36
+        y = fy0 + 0.2 * fh - w * pcap.shape[0] / pcap.shape[1]
+        f, h = place(f, pcap, cx - w / 2 + (fw * 0.05 if side else 0), y, w, flip=side == "march")
+        if side != "march":
+            bw = tw * 0.27
+            an["boards"] = [[round(l + tw * 0.01, 1), round(shy - 2, 1)], [round(r_ - tw * 0.01 - bw, 1), round(shy - 2, 1)], round(bw, 1)]
+    if m["hand"]:
+        an["hand"] = list(m["hand"])
     return f, an
 
 
 def run():
     meta = {}
-    for kind in ("ceremonial", "combat"):
+    kinds = ["ceremonial", "combat"] + (["winterdress", "summer", "dong"] if PARTS2 else [])
+    for kind in kinds:
         meta[kind] = {}
         for anim, n in ANIMS.items():
             sheet = rgba(f"{SPR}/{anim}.png")
@@ -223,12 +293,13 @@ def run():
                 fr = sheet[:, i * FW:(i + 1) * FW]
                 side = "march" if anim == "march" else ""
                 try:
-                    nf, an = outfit_frame(fr, kind, side, i, anim)
+                    nf, an = outfit_frame(fr, kind, side, anim, anim)
                 except Exception as e:  # 실패하면 원본 프레임
                     print("fail", kind, anim, i, e); nf, an = fr, {}
                 out[:, i * FW:(i + 1) * FW] = nf
                 ans.append(an)
-            Image.fromarray(out.astype(np.uint8)).save(f"{OUT}/{kind}_{anim}.png")
+            if kind != "dong":
+                Image.fromarray(out.astype(np.uint8)).save(f"{OUT}/{kind}_{anim}.png")
             meta[kind][anim] = ans
     json.dump(meta, open(f"{OUT}/outfit_anchors.json", "w"), ensure_ascii=False, default=float)
 
