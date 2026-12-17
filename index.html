@@ -131,7 +131,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
   <div id="p-rm" role="tabpanel" hidden><div id="rmOpts"></div></div>
   <div id="p-md" role="tabpanel" hidden>
     <div class="mdtop"><svg id="chestPrev" viewBox="-28 -92 56 43" aria-label="가슴 장착 미리보기"></svg><div><p class="note" id="mdcount"></p><button class="btn g" id="unequip">전체 해제</button></div></div>
-    <p class="note">약장은 왼쪽 가슴에 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 같은 약장도 여러 개 달 수 있어요. 동근무복 캐릭터와, 직접 꾸미기의 동근무복·동정복·하정복에 보여요.</p>
+    <p class="note">약장은 왼쪽 가슴에 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 휘장은 약장 바로 아래에 달려요. 같은 약장도 여러 개 달 수 있어요. 동근무복 캐릭터와, 직접 꾸미기의 동근무복·동정복·하정복에 보여요.</p>
     <div class="grp"><div class="row" id="mfil"></div></div><div class="grp"><div class="furn" id="mlist"></div></div>
   </div>
   <div id="p-ms" role="tabpanel" hidden>
@@ -284,7 +284,7 @@ const HELM={h15:HSP('h15'),h21:HSP('h21'),h16:HSP('h16'),h35:HSP('h35')};
 function chest(eq){const L2=t=>MED.filter(m=>m.t===t).flatMap(m=>Array(eq[m.id]||0).fill(m)),R=L2('약장').slice(0,12),Wg=L2('윙').slice(0,3),Bd=L2('휘장').slice(0,3),w=4,h=1.3,cx=11,rows=Math.ceil(R.length/3),top=-45.6-rows*h;let s='',i=0;
   for(let r=0;r<rows;r++){const n=r===0?R.length-3*(rows-1):3;for(let j=0;j<n;j++){const m=R[i++];s+=`<svg x="${(cx-n*w/2+j*w).toFixed(2)}" y="${(top+r*h).toFixed(2)}" width="${w}" height="${h}" viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`}}
   let y=top-.4;for(const m of Wg){const ww=11,hh=ww*m.r;y-=hh;s+=`<image href="${m.id}.png" x="${cx-ww/2}" y="${y.toFixed(2)}" width="${ww}" height="${hh.toFixed(2)}"/>`;y-=.3}
-  const bw=Bd.length>1?5:6.5;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(-11.5-Bd.length*bw/2+j*bw).toFixed(2)}" y="-44.5" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
+  const bw=Bd.length>1?5:6.5;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(cx-Bd.length*bw/2+j*bw).toFixed(2)}" y="-45.2" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
   return s}
 const HEAD='translate(0,-110) scale(.903) translate(0,86)',BODY='translate(0,-84) scale(1.2 1.222) translate(0,56)';
 const heart=(x,y,r,f)=>`<path d="M${x},${y+r*.55} C${x-r},${y-r*.25} ${x-r*.55},${y-r} ${x},${y-r*.45} C${x+r*.55},${y-r} ${x+r},${y-r*.25} ${x},${y+r*.55}Z" fill="${f}"/>`;
@@ -314,7 +314,7 @@ function spriteChest(eq,an){const[cx,bot]=SCHEST[an]||SCHEST.attention,L2=t=>MED
   if(R.length)s+=`<rect x="${cx-8}" y="${bot-3.5}" width="16" height="4.5" fill="#2b2f42"/>`;
   for(let r=0;r<rows;r++){const n=r===0?R.length-3*(rows-1):3;for(let j=0;j<n;j++){const m=R[i++];s+=`<svg x="${(cx-n*w/2+j*w).toFixed(2)}" y="${(top+r*h).toFixed(2)}" width="${w}" height="${h}" viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`}}
   let y=top-.5;for(const m of Wg){const ww=17,hh=ww*m.r;y-=hh;s+=`<image href="${m.id}.png" x="${cx-ww/2}" y="${y.toFixed(2)}" width="${ww}" height="${hh.toFixed(2)}"/>`}
-  const bw=Bd.length>1?7:9;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(64-Bd.length*bw/2+j*bw).toFixed(2)}" y="${bot+3}" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
+  const bw=Bd.length>1?7:9;Bd.forEach((m,j)=>{s+=`<image href="${m.id}.png" x="${(cx-Bd.length*bw/2+j*bw).toFixed(2)}" y="${bot+1}" width="${bw}" height="${(bw*m.r).toFixed(2)}"/>`});
   return s?`<g transform="translate(-46,-157) scale(${(92.3/160).toFixed(4)})">${s}</g>`:''}
 function avatar(a){
   if(a.kind!=='custom'){const walk=a.walk;const an=walk?'march':SPOSE[a.pose]||'attention';return`<ellipse cy="0" rx="27" ry="5.5" fill="#00000026"/>`+(walk?`<g transform="scale(-1,1)">${spriteC(an,RM)}</g>`:spriteC(an,RM)+spriteChest(a.eq||(S&&S.eq)||{},an))}
