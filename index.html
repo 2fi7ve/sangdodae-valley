@@ -25,15 +25,9 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
 </style>
 <header class="top"><h1>Sangdodae Valley</h1><span class="pill" id="coinTop"></span><p>아바타를 꾸미고, 가구를 끌어다 내 방을 채워 보세요</p></header>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="login" class="join" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="jcard"><h2 id="lt">Sangdodae Valley</h2><p class="note">로그인하면 내 방이 저장되고 다른 생도 방을 구경할 수 있어요.</p>
+<div id="login" class="join" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="jcard"><h2 id="lt">Sangdodae Valley</h2><p class="note">Google 계정으로 로그인하면 내 방이 저장되고 다른 생도 방을 구경할 수 있어요. 비밀번호는 따로 만들지 않아요.</p>
   <div id="inapp" class="inapp" hidden><b>카카오톡·인스타 안에서 열린 화면이에요</b><span>여기서는 Google 로그인이 막혀요. 아래 버튼으로 크롬이나 사파리에서 열어 주세요.</span><button class="btn" id="openExt" type="button">기본 브라우저로 열기</button><button class="btn g" id="copyUrl" type="button">주소 복사하기</button></div>
   <button class="btn gbtn" id="gLogin" type="button"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Google 계정으로 시작하기</button>
-  <p class="or"><span>또는 이메일로</span></p>
-  <form id="eForm"><label>이메일<input id="em" type="email" autocomplete="email" inputmode="email" required></label>
-  <label>비밀번호 <small>(처음이면 새로 정할 비밀번호, 6자 이상)</small><span class="pwrow"><input id="pw" type="password" autocomplete="current-password" minlength="6" required><button type="button" class="pweye" id="pwEye" aria-label="비밀번호 보기">보기</button></span></label>
-  <button class="btn" style="width:100%">이메일로 계속하기</button>
-  <p class="note small">처음이면 자동으로 가입되고, 이미 가입했으면 바로 로그인돼요.</p></form>
-  <div class="lrow"><button class="linkb" id="pwReset" type="button">비밀번호를 잊었어요</button><button class="linkb" id="guest" type="button">가입 없이 바로 시작</button></div>
   <p class="note" id="lerr" role="alert" style="color:#e0436f"></p></div></div>
 <div id="join" class="join" hidden role="dialog" aria-modal="true" aria-labelledby="jt"><form id="joinF" class="jcard"><h2 id="jt">Sangdodae Valley 가입</h2><p class="note" id="joinNote"></p>
   <label>이름<input id="jn" maxlength="10" required autocomplete="off"></label><label>교번<input id="jnum" maxlength="12" inputmode="numeric" required autocomplete="off"></label>
@@ -100,7 +94,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
 .coin{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}.coin b{font:400 26px Jua,sans-serif;margin-right:auto}
 .btn:disabled{background:var(--line);color:var(--mute)}
 .inapp{display:flex;flex-direction:column;gap:6px;background:#fff3c4;color:#5a4300;border-radius:14px;padding:12px;margin:10px 0;font-size:14px}.inapp[hidden]{display:none}.inapp b{font-size:15px}
-.gbtn{width:100%;margin:10px 0 2px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#2b2340;border:2px solid #2b234033}
+.gbtn{width:100%;min-height:52px;font-size:18px;margin:14px 0 2px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#2b2340;border:2px solid #2b234033}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:12px 0 4px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .pwrow{display:flex;gap:6px;align-items:center}.pwrow input{flex:1}.pweye{min-height:44px;margin-top:3px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--tile);font-size:14px}
 .small{font-size:13px;margin:6px 0 0}.lrow{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.linkb{border:0;background:none;color:var(--sky);font-size:14px;min-height:44px;padding:0 4px;text-decoration:underline}
@@ -579,11 +573,6 @@ const lerr=m=>{$('#lerr').style.color=m&&m.ok?'#2f8f5b':'#e0436f';$('#lerr').tex
 const needFB=()=>{if(window.PRAUTH)return false;lerr('로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요.');return true};
 let busy=false;const go=p=>{if(busy)return;busy=true;lerr('');p.catch(e=>lerr(errKo(e))).finally(()=>busy=false)};
 $('#gLogin').addEventListener('click',()=>{if(!needFB())go(PRAUTH.google())});
-$('#eForm').addEventListener('submit',e=>{e.preventDefault();if(needFB())return;go(PRAUTH.start($('#em').value.trim(),$('#pw').value))});
-$('#pwEye').addEventListener('click',e=>{const p=$('#pw'),v=p.type==='password';p.type=v?'text':'password';e.currentTarget.textContent=v?'숨기기':'보기'});
-$('#pwReset').addEventListener('click',()=>{if(needFB())return;const em=$('#em').value.trim();if(!em){lerr('위에 이메일을 먼저 적고 다시 눌러 주세요.');$('#em').focus();return}
-  PRAUTH.reset(em).then(()=>lerr({ok:`${em}로 비밀번호 재설정 메일을 보냈어요. 스팸함도 확인해 주세요.`})).catch(e=>lerr(errKo(e)))});
-$('#guest').addEventListener('click',()=>{if(!needFB())go(PRAUTH.guest())});
 // 카카오톡·인스타그램 같은 앱 안의 브라우저에서는 Google 로그인이 막혀요.
 {const ua=navigator.userAgent||'',inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|everytimeApp|DaumApps|SamsungBrowser\/[^ ]+ CrossApp/i.test(ua);
   if(/KAKAOTALK/i.test(ua)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}

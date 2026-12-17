@@ -3,8 +3,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
-  signInAnonymously, sendPasswordResetEmail, setPersistence, browserLocalPersistence,
+  signOut, setPersistence, browserLocalPersistence,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs,
@@ -57,19 +56,6 @@ const db = {
 
 window.PRAUTH = {
   google: () => signInWithPopup(auth, new GoogleAuthProvider()),
-  signUp: (e, p) => createUserWithEmailAndPassword(auth, e, p),
-  signIn: (e, p) => signInWithEmailAndPassword(auth, e, p),
-  // 처음이면 가입, 이미 있으면 로그인
-  start: async (e, p) => {
-    try {
-      return await createUserWithEmailAndPassword(auth, e, p);
-    } catch (err) {
-      if (err && err.code === "auth/email-already-in-use") return signInWithEmailAndPassword(auth, e, p);
-      throw err;
-    }
-  },
-  reset: (e) => sendPasswordResetEmail(auth, e),
-  guest: () => signInAnonymously(auth),
   out: () => signOut(auth),
 };
 
