@@ -4,7 +4,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
   signOut, setPersistence, browserLocalPersistence,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, limit, getDocs,
@@ -57,22 +57,31 @@ const db = {
 
 window.PRAUTH = {
   google: () => signInWithPopup(auth, new GoogleAuthProvider()),
-  // 교번 로그인: 교번을 내부용 주소로 바꿔서 써요 (메일은 보내지 않아요)
-  cadet: async (id, pw) => {
-    const em = id.toLowerCase() + "@cadet.sangdodae-valley.app";
+  // 교번 로그인: 교번 → 가입 때 적은 이메일을 찾아서 로그인해요
+  cadet: async (id, pw, email) => {
+    const key = id.toLowerCase();
+    const ref = doc(fs, "cadets", key);
+    const snap = await getDoc(ref);
+    if (snap.exists() && snap.data().email) return signInWithEmailAndPassword(auth, snap.data().email, pw);
+    // 이메일 없이 먼저 가입했던 교번(예전 방식)
     try {
-      return await signInWithEmailAndPassword(auth, em, pw);
+      return await signInWithEmailAndPassword(auth, key + "@cadet.sangdodae-valley.app", pw);
     } catch (err) {
-      if (err && (err.code === "auth/invalid-credential" || err.code === "auth/user-not-found")) {
-        try {
-          return await createUserWithEmailAndPassword(auth, em, pw);
-        } catch (e2) {
-          if (e2 && e2.code === "auth/email-already-in-use") throw err; // 이미 있는 교번 → 비밀번호가 틀린 것
-          throw e2;
-        }
-      }
-      throw err;
+      if (snap.exists() || (err.code !== "auth/invalid-credential" && err.code !== "auth/user-not-found")) throw err;
     }
+    if (!email) throw Object.assign(new Error("need email"), { code: "pr/need-email" });
+    const cred = await createUserWithEmailAndPassword(auth, email, pw);
+    await setDoc(ref, { email, uid: cred.user.uid });
+    return cred;
+  },
+  // 비밀번호 찾기: 교번에 등록된 이메일로 재설정 메일을 보내요
+  reset: async (id) => {
+    const snap = await getDoc(doc(fs, "cadets", id.toLowerCase()));
+    if (!snap.exists()) throw Object.assign(new Error("no cadet"), { code: "pr/no-cadet" });
+    const em = snap.data().email;
+    if (!em) throw Object.assign(new Error("no email"), { code: "pr/no-email" });
+    await sendPasswordResetEmail(auth, em);
+    return em;
   },
   out: () => signOut(auth),
 };

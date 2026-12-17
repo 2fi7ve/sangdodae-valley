@@ -66,4 +66,4 @@ Sangdodae Valley를 내 웹사이트로 여는 방법이에요. 처음 한 번�
 
 ## 교번 비밀번호를 잊은 사람이 있을 때
 
-Firebase **Authentication > 사용자** 목록에서 `교번@cadet.sangdodae-valley.app` 줄을 찾아 오른쪽 ⋮ 메뉴의 **계정 삭제**를 누르면, 그 교번으로 새 비밀번호를 정해 다시 가입할 수 있어요. (방은 새로 꾸며야 해요)
+로그인 화면에서 교번을 적고 **비밀번호를 잊었어요**를 누르면, 가입 때 적은 이메일로 재설정 메일이 가요. 이메일 없이 예전에 가입한 교번은 Firebase **Authentication > 사용자**에서 `교번@cadet.sangdodae-valley.app` 계정을 삭제하면 다시 가입할 수 있어요.

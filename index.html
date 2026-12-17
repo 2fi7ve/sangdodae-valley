@@ -31,8 +31,10 @@ h1{font:400 clamp(36px,6vw,52px)/1.05 Jua,sans-serif;margin:0}
   <p class="or"><span>Google이 안 되면 교번으로</span></p>
   <form id="cForm"><label>교번<input id="cnumL" maxlength="20" inputmode="numeric" autocomplete="username" required></label>
   <label>비밀번호 <small>(처음이면 새로 정할 비밀번호, 6자 이상)</small><span class="pwrow"><input id="cpw" type="password" autocomplete="current-password" minlength="6" required><button type="button" class="pweye" id="cpwEye" aria-label="비밀번호 보기">보기</button></span></label>
-  <button class="btn" style="width:100%">교번으로 로그인</button>
-  <p class="note small">처음이면 자동으로 가입돼요. 비밀번호를 잊으면 관리자에게 초기화를 부탁해야 하니 꼭 기억해 주세요.</p></form>
+  <label id="cemRow" hidden>이메일 <small>(비밀번호를 잊었을 때 재설정 메일을 받을 주소)</small><input id="cem" type="email" inputmode="email" autocomplete="email"></label>
+  <button class="btn" id="cBtn" style="width:100%">교번으로 로그인</button>
+  <p class="note small">처음이면 이메일을 한 번 더 물어보고 가입돼요.</p></form>
+  <div class="lrow"><button class="linkb" id="pwReset" type="button">비밀번호를 잊었어요</button></div>
   <p class="note" id="lerr" role="alert" style="color:#e0436f"></p></div></div>
 <div id="join" class="join" hidden role="dialog" aria-modal="true" aria-labelledby="jt"><form id="joinF" class="jcard"><h2 id="jt">Sangdodae Valley 가입</h2><p class="note" id="joinNote"></p>
   <label>이름<input id="jn" maxlength="10" required autocomplete="off"></label><label>교번<input id="jnum" maxlength="12" inputmode="numeric" required autocomplete="off"></label>
@@ -587,13 +589,18 @@ $('#st').addEventListener('input',e=>{S.status=e.target.value;render();save()});
 /* ---------- login (Firebase) ---------- */
 let authRes;const authP=new Promise(r=>authRes=r);const authReady=()=>authP;
 window.onPRAuth=(api,user)=>{window.PRUSER=user;if(user){$('#login').hidden=true;authRes(api)}else{$('#login').hidden=false;$('#lerr').textContent=''}};
-const errKo=e=>({'auth/invalid-credential':'교번은 이미 가입돼 있는데 비밀번호가 맞지 않아요. 기억이 안 나면 관리자에게 초기화를 부탁해 주세요.','auth/bad-cadet-id':'교번은 숫자·영문·하이픈(-)으로 2~20자만 쓸 수 있어요.','auth/wrong-password':'비밀번호가 맞지 않아요.','auth/weak-password':'비밀번호는 6자 이상이어야 해요.','auth/invalid-email':'이메일 형식이 맞지 않아요.','auth/missing-email':'이메일을 먼저 적어 주세요.','auth/popup-closed-by-user':'로그인 창이 닫혔어요. 다시 눌러 주세요.','auth/popup-blocked':'팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.','auth/operation-not-allowed':'아직 이 로그인 방식이 켜지지 않았어요. 관리자에게 알려 주세요.','auth/too-many-requests':'시도가 너무 많았어요. 잠시 뒤 다시 해 주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.','auth/unauthorized-domain':'이 주소가 Firebase에 등록되지 않았어요. 안내서 7단계를 확인해 주세요.'}[e&&e.code]||'로그인하지 못했어요. 잠시 뒤 다시 해 보세요.');
+const errKo=e=>({'auth/invalid-credential':'교번이나 비밀번호가 맞지 않아요. 잊었다면 "비밀번호를 잊었어요"를 눌러 주세요.','auth/email-already-in-use':'이 이메일은 이미 다른 계정(Google 로그인 등)에 쓰이고 있어요. 다른 이메일을 적거나 위의 Google 로그인을 써 주세요.','pr/no-cadet':'가입되지 않은 교번이에요. 교번을 다시 확인해 주세요.','pr/no-email':'이 교번은 이메일 없이 가입돼서 메일을 보낼 수 없어요. 관리자에게 초기화를 부탁해 주세요.','permission-denied':'관리자: Firebase에 새 보안 규칙을 게시해 주세요.','auth/bad-cadet-id':'교번은 숫자·영문·하이픈(-)으로 2~20자만 쓸 수 있어요.','auth/wrong-password':'비밀번호가 맞지 않아요.','auth/weak-password':'비밀번호는 6자 이상이어야 해요.','auth/invalid-email':'이메일 형식이 맞지 않아요.','auth/missing-email':'이메일을 먼저 적어 주세요.','auth/popup-closed-by-user':'로그인 창이 닫혔어요. 다시 눌러 주세요.','auth/popup-blocked':'팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요.','auth/operation-not-allowed':'아직 이 로그인 방식이 켜지지 않았어요. 관리자에게 알려 주세요.','auth/too-many-requests':'시도가 너무 많았어요. 잠시 뒤 다시 해 주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.','auth/unauthorized-domain':'이 주소가 Firebase에 등록되지 않았어요. 안내서 7단계를 확인해 주세요.'}[e&&e.code]||'로그인하지 못했어요. 잠시 뒤 다시 해 보세요.');
 const lerr=m=>{$('#lerr').style.color=m&&m.ok?'#2f8f5b':'#e0436f';$('#lerr').textContent=m&&m.ok?m.ok:m||''};
 const needFB=()=>{if(window.PRAUTH)return false;lerr('로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요.');return true};
 let busy=false;const go=p=>{if(busy)return;busy=true;lerr('');p.catch(e=>lerr(errKo(e))).finally(()=>busy=false)};
 $('#gLogin').addEventListener('click',()=>{if(!needFB())go(PRAUTH.google())});
 $('#cForm').addEventListener('submit',e=>{e.preventDefault();if(needFB())return;const id=$('#cnumL').value.trim(),pw=$('#cpw').value;
-  if(!/^[A-Za-z0-9-]{2,20}$/.test(id))return lerr(errKo({code:'auth/bad-cadet-id'}));if(pw.length<6)return lerr('비밀번호는 6자 이상이어야 해요.');go(PRAUTH.cadet(id,pw))});
+  if(!/^[A-Za-z0-9-]{2,20}$/.test(id))return lerr(errKo({code:'auth/bad-cadet-id'}));if(pw.length<6)return lerr('비밀번호는 6자 이상이어야 해요.');
+  const em=$('#cemRow').hidden?'':$('#cem').value.trim();if(!$('#cemRow').hidden&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return lerr('이메일 주소를 정확히 적어 주세요.');
+  window.PRCID=id;if(busy)return;busy=true;lerr('');PRAUTH.cadet(id,pw,em).catch(er=>{if(er&&er.code==='pr/need-email'){$('#cemRow').hidden=false;$('#cBtn').textContent='이메일 넣고 가입하기';lerr({ok:'처음 가입하는 교번이에요. 비밀번호를 잊었을 때 재설정 메일을 받을 이메일을 적고 다시 눌러 주세요.'});setTimeout(()=>$('#cem').focus(),50)}else lerr(errKo(er))}).finally(()=>busy=false)});
+$('#cnumL').addEventListener('input',()=>{if(!$('#cemRow').hidden){$('#cemRow').hidden=true;$('#cBtn').textContent='교번으로 로그인'}});
+$('#pwReset').addEventListener('click',()=>{if(needFB())return;const id=$('#cnumL').value.trim();if(!id){lerr('위의 교번 칸에 교번을 먼저 적고 다시 눌러 주세요.');$('#cnumL').focus();return}
+  PRAUTH.reset(id).then(em=>{const [a,b]=em.split('@');lerr({ok:`${a.slice(0,2)}${'*'.repeat(Math.max(1,a.length-2))}@${b} 로 비밀번호 재설정 메일을 보냈어요. 스팸함도 확인해 주세요.`})}).catch(er=>lerr(errKo(er)))});
 $('#cpwEye').addEventListener('click',e=>{const p=$('#cpw'),v=p.type==='password';p.type=v?'text':'password';e.currentTarget.textContent=v?'숨기기':'보기'});
 // 카카오톡·인스타그램 같은 앱 안의 브라우저에서는 Google 로그인이 막혀요.
 {const ua=navigator.userAgent||'',inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|everytimeApp|DaumApps|SamsungBrowser\/[^ ]+ CrossApp/i.test(ua);
@@ -636,7 +643,7 @@ function visit(id){const v=RES[id]||NBD[id];if(!v||!v.st)return;if(!VIS)MY=S;S=s
   $('#vname').textContent=(String(v.name||v.nick||'이름 없음'))+'의 방';$('#visitBar').hidden=false;$('#res').innerHTML='';render();$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function goHome(){if(!VIS)return;S=MY;MY=null;VIS=null;document.body.classList.remove('visiting');$('#visitBar').hidden=true;render();sync()}
 let MREF=null,joinShown=false,memT=null;
-function showJoin(local){if(S.member||joinShown)return;joinShown=true;$('#joinNote').textContent=local?'지금은 계정 정보를 확인할 수 없어서 이 기기에만 저장돼요.':(window.PRUSER&&PRUSER.isAnonymous?'가입 없이 시작했어요. 이 기기에서만 로그인이 유지되니, 다른 기기에서도 쓰려면 나중에 로그아웃 후 Google이나 이메일로 시작해 주세요. ':'')+'처음 한 번만 입력하면 돼요. 이름·교번·학과·중대는 방 정보 카드와 검색에 쓰여요.';const c=S.card||{},cid=window.PRUSER&&PRUSER.email&&PRUSER.email.endsWith('@cadet.sangdodae-valley.app')?PRUSER.email.split('@')[0]:'';$('#jn').value=c.name||(window.PRUSER&&PRUSER.displayName)||'';$('#jnum').value=c.num||cid||'';$('#jdept').value=c.dept||'';$('#jco').value=c.co||'';$('#join').hidden=false;setTimeout(()=>$('#jn').focus(),50)}
+function showJoin(local){if(S.member||joinShown)return;joinShown=true;$('#joinNote').textContent=local?'지금은 계정 정보를 확인할 수 없어서 이 기기에만 저장돼요.':(window.PRUSER&&PRUSER.isAnonymous?'가입 없이 시작했어요. 이 기기에서만 로그인이 유지되니, 다른 기기에서도 쓰려면 나중에 로그아웃 후 Google이나 이메일로 시작해 주세요. ':'')+'처음 한 번만 입력하면 돼요. 이름·교번·학과·중대는 방 정보 카드와 검색에 쓰여요.';const c=S.card||{},cid=window.PRCID||(window.PRUSER&&PRUSER.email&&PRUSER.email.endsWith('@cadet.sangdodae-valley.app')?PRUSER.email.split('@')[0]:'');$('#jn').value=c.name||(window.PRUSER&&PRUSER.displayName)||'';$('#jnum').value=c.num||cid||'';$('#jdept').value=c.dept||'';$('#jco').value=c.co||'';$('#join').hidden=false;setTimeout(()=>$('#jn').focus(),50)}
 async function putMember(){if(!MREF||!S.member)return;try{await MREF.set({...S.member,t:Date.now()})}catch(e){}}
 const joinTimer=0;
 (async()=>{let local=true;try{const{db,u}=await authReady();RDB=db;$('#srch').hidden=false;watchNb();renderNb();
