@@ -103,16 +103,11 @@ def draw(kind, W, H, cx, top, rx, hh, K=2, camo_path=None):
             ctx.curve_to(cx + w * 0.5, yb + 0.05 * hh, cx - w * 0.5, yb + 0.05 * hh, cx - w, yb)
             ctx.close_path()
         dome()
-        pat = _camo_pattern(camo_path, 1.1 * K / 2)
+        pat = _camo_pattern(camo_path, 0.9 * K / 2)
         ctx.set_source(pat); ctx.fill_preserve()
         ctx.set_source_rgba(0.42, 0.45, 0.34, 0.18); ctx.fill_preserve()
         _shade(ctx, cx - w, cx + w, yt, yb, 0.32)
         _outline(ctx, lw)
-        # 천 이음선
-        for s in (-1, 1):
-            ctx.move_to(cx + s * w * 0.12, yt + 0.01 * hh)
-            ctx.curve_to(cx + s * w * 0.45, top + 0.05 * hh, cx + s * w * 0.55, top + 0.25 * hh, cx + s * w * 0.55, yb + 0.03 * hh)
-            ctx.set_source_rgba(*OL, 0.45); ctx.set_line_width(1.2 * K); ctx.stroke()
         # 뒤쪽 조절 구멍 + 끈
         ow, oh = w * 0.3, 0.17 * hh
         ctx.move_to(cx - ow, yb + 0.03 * hh)
