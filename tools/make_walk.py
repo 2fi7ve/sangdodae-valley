@@ -12,20 +12,42 @@ K = 2
 def ld(n):
     return np.array(Image.open(f'{REPO}/{n}.webp').convert('RGBA')).astype(np.float32)
 
-def squash_mask(f, own, y0, y1, amt):
-    """own(불리언 2D) 부분만 떼어 y0~y1 구간을 amt 만큼 위로 줄여 다시 붙여요"""
+def warp_mask(f, own, y0, y1, amt, bend=1.0):
+    """own 부분만 떼어 y0~y1을 amt만큼 위로 접어요. 아래(정강이·손)일수록 더 많이 접혀서 무릎·팔꿈치가 굽은 느낌"""
+    if amt < 0.5:
+        return f
     layer = f * own[..., None]
     rest = f * (~own)[..., None]
-    band = layer[y0:y1 + 1]
-    nh = max(2, band.shape[0] - amt)
-    small = cv2.resize(band, (band.shape[1], nh), interpolation=cv2.INTER_AREA)
-    lay2 = layer.copy(); lay2[y0:y1 + 1] = 0; lay2[y0:y0 + nh] = small
+    newH = (y1 - y0) - amt
+    ys = np.arange(FH, dtype=np.float32)
+    u = ys - y0
+    src = np.where((u >= 0) & (u <= newH), y0 + u + amt * np.clip(u / newH, 0, 1) ** (1 + bend), np.where(u > newH, -10, ys))
+    mapy = np.repeat(src[:, None], FW, 1).astype(np.float32)
+    mapx = np.repeat(np.arange(FW, dtype=np.float32)[None, :], FH, 0)
+    lay2 = cv2.remap(layer, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
     a = lay2[..., 3:4] / 255
     out = rest.copy()
     out[..., :3] = lay2[..., :3] * a + rest[..., :3] * (1 - a)
     out[..., 3] = np.maximum(rest[..., 3], lay2[..., 3])
     return out
 
+def sway(f, dx, ybody):
+    """윗몸을 디딘 발 쪽으로 살짝 옮기고, 허리 아래로 갈수록 0이 되게"""
+    ys = np.arange(FH, dtype=np.float32)
+    w = np.clip((ybody + 8 * K - ys) / (24 * K), 0, 1)
+    mapx = (np.arange(FW, dtype=np.float32)[None, :] - (dx * w)[:, None]).astype(np.float32)
+    mapy = np.repeat(ys[:, None], FW, 1).astype(np.float32)
+    return cv2.remap(f, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+def bob(f, dy, ybody):
+    """윗몸만 살짝 위로 (다리는 땅에 붙어 있어요)"""
+    ys = np.arange(FH, dtype=np.float32)
+    w = np.clip((ybody + 4 * K - ys) / (16 * K), 0, 1)
+    mapy = (ys + dy * w)[:, None].repeat(FW, 1).astype(np.float32)
+    mapx = np.repeat(np.arange(FW, dtype=np.float32)[None, :], FH, 0)
+    return cv2.remap(f, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+NF = 8
 def frames(f0, geo, back):
     cx, bb, lx0, lx1, sy, fbot = geo
     yy, xx = np.mgrid[0:FH, 0:FW]
@@ -35,11 +57,22 @@ def frames(f0, geo, back):
     legR = (yy >= y0) & (xx >= cx) & ((xx <= lx1 + 2 * K) | (shoe & (xx <= lx1 + 14 * K)))
     armL = (xx < lx0 - 2 * K) & (yy >= sy) & ~shoe
     armR = (xx > lx1 + 2 * K) & (yy >= sy) & ~shoe
-    lift, swing = 16 * K, 10 * K
     ya = fbot - 28 * K
-    a = squash_mask(squash_mask(f0, legL, y0, fbot, lift), armR, sy, ya, swing)
-    b = squash_mask(squash_mask(f0, legR, y0, fbot, lift), armL, sy, ya, swing)
-    return [a, f0, b, f0]
+    out = []
+    for i in range(NF):
+        ph = i / NF * 2 * np.pi
+        sL, sR = max(0, np.sin(ph)), max(0, -np.sin(ph))   # 어느 발을 얼마나 들었나
+        f = f0
+        # 디딘 발 쪽 팔은 뒤로(그대로), 반대 팔은 앞으로(올라감)
+        f = warp_mask(f, legL, y0, fbot, 18 * K * sL, 1.2)
+        f = warp_mask(f, legR, y0, fbot, 18 * K * sR, 1.2)
+        f = warp_mask(f, armR, sy, ya, 12 * K * sL, 0.8)
+        f = warp_mask(f, armL, sy, ya, 12 * K * sR, 0.8)
+        # 한 발로 설 때 몸이 위로, 디딘 발 쪽으로 기울어요
+        f = bob(f, -3 * K * abs(np.sin(ph)), y0)
+        f = sway(f, 2.2 * K * (sR - sL), y0)
+        out.append(f)
+    return out
 
 base = ld('attention')[:, :FW]
 c = classify(base); m = landmarks(base, c, '')
