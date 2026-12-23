@@ -332,7 +332,10 @@ const OANC={"ceremonial":{"attention":[{"hand":[109.7,215.0]},{"hand":[109.7,214
 const WOFF=Array.from({length:8},(_,i)=>{const p=i/8*2*Math.PI,sL=Math.max(0,Math.sin(p)),sR=Math.max(0,-Math.sin(p));return[2.2*(sR-sL),-3*Math.abs(Math.sin(p))]});
 const shiftA=(p,[dx,dy])=>{const q={},mv=([x,y])=>[x+dx,y+dy];if(p.boards)q.boards=[mv(p.boards[0]),mv(p.boards[1]),p.boards[2]];if(p.hand)q.hand=mv(p.hand);if(p.cap)q.cap=[p.cap[0]+dx,p.cap[1]+dy,p.cap[2]];if(p.collar)q.collar=[mv(p.collar[0]),mv(p.collar[1]),p.collar[2]];return q};
 const ANC=(o,anim)=>{const n=ANIM[anim].d.length,at=((OANC[o]||{}).attention||[])[0]||{};if(anim==='back')return Array(n).fill(at);if(anim==='walkf'||anim==='walkb')return WOFF.map(w=>shiftA(at,w));return(OANC[o]||{})[anim]||[]};
-const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{salute:4,parade_rest:5}[anim]||0:0,o=SOUT.some(([k])=>k===out)?out:'dong',src=o==='dong'?A.src:o+'_'+A.src;
+// 자세·방향을 바꿀 때 그림이 늦게 떠서 캐릭터가 잠깐 사라지지 않도록, 미리 받아서 디코딩해 둬요
+const PRE=new Set(),KEEP=[];const preload=o=>{for(const k in ANIM){const src=o==='dong'?ANIM[k].src:o+'_'+ANIM[k].src;if(PRE.has(src))continue;PRE.add(src);const im=new Image();im.src=src;if(im.decode)im.decode().catch(()=>{});KEEP.push(im)}};
+setTimeout(()=>{try{['dong','winterdress','summer','flight','ceremonial','combat'].forEach(preload)}catch(e){}},2500);
+const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{salute:4,parade_rest:5}[anim]||0:0,o=SOUT.some(([k])=>k===out)?out:'dong',src=o==='dong'?A.src:o+'_'+A.src;preload(o);
   let ov='';if(o==='combat'){const g=[1,2,3,4].includes(+grade)?+grade:1,an=anim==='back'||anim==='walkb'?[]:ANC('combat',anim);an.forEach((p,i)=>{if(p.cap){const[x,y,w]=p.cap;ov+=`<image href="rank_${g}.png" x="${(i*160+x).toFixed(1)}" y="${y}" width="${w}" height="${w}"/>`}
     if(p.collar){const[[ax,ay],[bx,by],w]=p.collar;ov+=`<image href="rank_${g}.png" x="${(i*160+ax).toFixed(1)}" y="${ay}" width="${w}" height="${w}"/><image href="rank_${g}.png" x="${(i*160+bx).toFixed(1)}" y="${by}" width="${w}" height="${w}"/>`}})}
   if(o==='winterdress'||o==='summer'||o==='flight'){const g=[1,2,3,4].includes(+grade)?+grade:1,bimg=o==='flight'?'fboard':'board',ar=o==='flight'?.42:.48;ANC(o,anim).forEach((p,i)=>{if(!p.boards)return;const[[ax,ay],[bx,by],w]=p.boards,h=(w*ar).toFixed(1);
