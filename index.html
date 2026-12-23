@@ -147,7 +147,7 @@ input{display:block;width:100%;margin-top:3px;font:16px "Noto Sans KR",sans-seri
   <div id="p-rm" role="tabpanel" hidden><div id="rmOpts"></div></div>
   <div id="p-md" role="tabpanel" hidden>
     <div class="mdtop"><svg id="chestPrev" viewBox="-28 -92 56 43" aria-label="가슴 장착 미리보기"></svg><div><p class="note" id="mdcount"></p><button class="btn g" id="unequip">전체 해제</button></div></div>
-    <p class="note">약장은 왼쪽 가슴에 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 휘장은 약장 바로 아래에 달려요. 같은 약장도 여러 개 달 수 있어요. 내 생도가 어떤 옷을 입어도 보여요.</p>
+    <p class="note">약장은 왼쪽 가슴에 한 줄에 3개씩, 넘치면 위로 줄이 늘어나요. 휘장은 약장 바로 아래에 달려요. 같은 약장도 여러 개 달 수 있어요. 내 생도의 동근무복·동정복·하정복에 보여요.</p>
     <div class="grp"><div class="row" id="mfil"></div></div><div class="grp"><div class="furn" id="mlist"></div></div>
   </div>
   <div id="p-cm" role="tabpanel" hidden>
@@ -343,7 +343,7 @@ const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{sa
   if(o==='winterdress'||o==='summer'||o==='flight'){const g=[1,2,3,4].includes(+grade)?+grade:1,bimg=o==='flight'?'fboard':'board',ar=o==='flight'?.42:.48;ANC(o,anim).forEach((p,i)=>{if(!p.boards)return;const[[ax,ay],[bx,by],w]=p.boards,h=(w*ar).toFixed(1);
     ov+=`<image href="${bimg}_${g}.png" x="${(i*160+ax).toFixed(1)}" y="${ay}" width="${w}" height="${h}"/><g transform="translate(${(i*160+bx+w).toFixed(1)},${by}) scale(-1,1)"><image href="${bimg}_${g}.png" width="${w}" height="${h}"/></g>`})}
   if(bag==='on'&&!['parade_rest','back','side','walkb'].includes(anim)){ANC(OANC[o]?o:'dong',anim).forEach((p,i)=>{if(!p.hand)return;const[hx,hy]=p.hand;ov+=`<image href="briefcase.png" x="${(i*160+hx-15).toFixed(1)}" y="${(hy-4).toFixed(1)}" width="30" height="36.7"/>`})}
-  if(ceq)ov+=chestOv(ceq,anim);
+  if(ceq&&['dong','winterdress','summer'].includes(o))ov+=chestOv(ceq,anim);
   ov+=faceOv(ex||{},anim);
   const once=A.once&&!still,f0=once&&T0now()-T0[anim]>A.d.reduce((x,y)=>x+y,0)?A.d.length-1:(!still&&!once?frameAt(A):f);
   return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="-157" width="92.3" height="161.6" viewBox="${f0*160} 0 160 280" overflow="hidden"><image href="${src}" width="${A.d.length*160}" height="280"/>${ov}</svg></g>`};
@@ -552,7 +552,7 @@ function me(selMe){
   const w2=tw(nm)+16;s+=`<rect x="${-w2/2}" y="6" width="${w2}" height="17" rx="8.5" fill="#2b2340" opacity=".85"/><text y="18" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Noto Sans KR,sans-serif">${esc(nm)}</text></g>`;
   return s;
 }
-const ribbonsOn=()=>true;
+const ribbonsOn=(a=S.av)=>a.kind!=='custom'?['dong','winterdress','summer'].includes(a.sout||'dong'):['winterService','winterDress','summerDress'].includes(a.outfit);
 function rackHTML(){if(!ribbonsOn())return'';const eq=S.eq||{},R=MED.filter(m=>m.t==='약장').flatMap(m=>Array(eq[m.id]||0).fill(m)),sv=m=>`<svg viewBox="0 0 100 32" preserveAspectRatio="none">${m.s}</svg>`;
   if(!R.length)return'';const f=R.length%3;return(f?`<div class="full">${R.slice(0,f).map(sv).join('')}</div>`:'')+R.slice(f).map(sv).join('')}
 function roomBody(){
@@ -648,7 +648,7 @@ function preview(id){
 }
 let faceOpen=false;
 function buildPanels(){
-  if(true){$('#avOpts').innerHTML=grp('옷 갈아입기',chips('av.sout',SOUT))+(['combat','winterdress','summer','flight'].includes(S.av.sout)?grp('학년 (학년장)',chips('av.grade',GRADE)):'')+grp('소품',chips('av.bag',BAG))+grp('포즈',chips('av.pose',own('pose',BPOSE)))+'<button class="chip" id="turnBtn" style="margin:2px 0 6px">↻ 돌아서기 (앞 → 옆 → 뒤 → 옆)</button>'+`<div class="grp"><button class="btn g" id="faceBtn" aria-expanded="${faceOpen}" aria-controls="faceBox">${faceOpen?'표정 편집 닫기':'표정 편집'}</button></div><div id="faceBox" ${faceOpen?'':'hidden'}>`+grp('표정 프리셋',`<div class="row">${Object.keys(PRESET).map(k=>`<button class="chip" data-preset="${k}">${k}</button>`).join('')}</div>`)+grp('눈썹',chips('av.brow',BROWS))+grp('눈',chips('av.eyes',EYES))+grp('입',chips('av.mouth',MOUTH))+grp('볼터치',chips('av.blush',BLUSH))+grp('표정 효과',chips('av.fx',FX))+'</div><p class="note">내 생도는 옷·포즈·표정을 고를 수 있어요. 약장은 모든 옷에 달려요. 허리손은 차렷으로 보여요. 움직이면 걷는 방향으로 몸을 돌려요.</p>';}
+  if(true){$('#avOpts').innerHTML=grp('옷 갈아입기',chips('av.sout',SOUT))+(['combat','winterdress','summer','flight'].includes(S.av.sout)?grp('학년 (학년장)',chips('av.grade',GRADE)):'')+grp('소품',chips('av.bag',BAG))+grp('포즈',chips('av.pose',own('pose',BPOSE)))+'<button class="chip" id="turnBtn" style="margin:2px 0 6px">↻ 돌아서기 (앞 → 옆 → 뒤 → 옆)</button>'+`<div class="grp"><button class="btn g" id="faceBtn" aria-expanded="${faceOpen}" aria-controls="faceBox">${faceOpen?'표정 편집 닫기':'표정 편집'}</button></div><div id="faceBox" ${faceOpen?'':'hidden'}>`+grp('표정 프리셋',`<div class="row">${Object.keys(PRESET).map(k=>`<button class="chip" data-preset="${k}">${k}</button>`).join('')}</div>`)+grp('눈썹',chips('av.brow',BROWS))+grp('눈',chips('av.eyes',EYES))+grp('입',chips('av.mouth',MOUTH))+grp('볼터치',chips('av.blush',BLUSH))+grp('표정 효과',chips('av.fx',FX))+'</div><p class="note">내 생도는 옷·포즈·표정을 고를 수 있어요. 약장은 동근무복·동정복·하정복에 달려요. 허리손은 차렷으로 보여요. 움직이면 걷는 방향으로 몸을 돌려요.</p>';}
   else $('#avOpts').innerHTML=grp('캐릭터 종류',chips('av.kind',KIND))+grp('캐릭터',chips('av.sex',SEX))+grp('포즈',chips('av.pose',own('pose',BPOSE)))+grp('피부',sws('av.skin',SKIN))+grp('헤어',chips('av.hair',own('hair',HAIRS)))+grp('헤어 색',sws('av.hairC',HAIRC))+`<div class="grp"><button class="btn g" id="faceBtn" aria-expanded="${faceOpen}" aria-controls="faceBox">${faceOpen?'표정 편집 닫기':'표정 편집'}</button></div><div id="faceBox" ${faceOpen?'':'hidden'}>`+grp('표정 프리셋',`<div class="row">${Object.keys(PRESET).map(k=>`<button class="chip" data-preset="${k}">${k}</button>`).join('')}</div>`)+grp('눈썹',chips('av.brow',BROWS))+grp('눈',chips('av.eyes',EYES))+grp('입',chips('av.mouth',MOUTH))+grp('볼터치',chips('av.blush',BLUSH))+grp('표정 효과',chips('av.fx',FX))+'</div>'+grp('제복',chips('av.outfit',UNIF))+grp('모자·헬멧',chips('av.hat',HAT))+grp('비행 장비',`<div class="row">${GEAR.map(([v,t])=>`<button class="chip" data-g="${v}">${t}</button>`).join('')}</div>`)+grp('액세서리',chips('av.acc',own('acc',ACC)));
   $('#rmOpts').innerHTML=grp('배경',sws('room.bg',BG))+grp('벽지 색',sws('room.wall',WALL))+grp('벽지 무늬',chips('room.pat',own('pat',PAT)))+grp('바닥',chips('room.floor',own('floor',FLOOR)))+grp('바닥 색',sws('room.floorC',FLOORC))+
     grp('벽 장식',`<div class="row">${own('deco',DECO).map(([v,t])=>`<button class="chip" data-t="${v}">${t}</button>`).join('')}</div>`)+grp('벽 장식 크기','<div id="dsz"></div>')+grp('조명',`<div class="row"><button class="chip" id="night">밤 모드</button></div>`);
