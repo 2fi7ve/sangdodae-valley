@@ -14,7 +14,7 @@ def ld(n):
 
 def warp_mask(f, own, y0, y1, amt, bend=1.0):
     """own 부분만 떼어 y0~y1을 amt만큼 위로 접어요. 아래(정강이·손)일수록 더 많이 접혀서 무릎·팔꿈치가 굽은 느낌"""
-    if amt < 0.5:
+    if abs(amt) < 0.5:
         return f
     layer = f * own[..., None]
     rest = f * (~own)[..., None]
@@ -61,16 +61,17 @@ def frames(f0, geo, back):
     out = []
     for i in range(NF):
         ph = i / NF * 2 * np.pi
-        sL, sR = max(0, np.sin(ph)), max(0, -np.sin(ph))   # 어느 발을 얼마나 들었나
+        aL, aR = np.sin(ph), -np.sin(ph)      # +: 앞으로 나온 다리(발이 아래로), -: 뒤로 간 다리(뒤꿈치 들림)
         f = f0
-        # 디딘 발 쪽 팔은 뒤로(그대로), 반대 팔은 앞으로(올라감)
-        f = warp_mask(f, legL, y0, fbot, 18 * K * sL, 1.2)
-        f = warp_mask(f, legR, y0, fbot, 18 * K * sR, 1.2)
-        f = warp_mask(f, armR, sy, ya, 12 * K * sL, 0.8)
-        f = warp_mask(f, armL, sy, ya, 12 * K * sR, 0.8)
-        # 한 발로 설 때 몸이 위로, 디딘 발 쪽으로 기울어요
-        f = bob(f, -3 * K * abs(np.sin(ph)), y0)
-        f = sway(f, 2.2 * K * (sR - sL), y0)
+        for own, a_ in sorted(((legR, aR), (legL, aL)), key=lambda t: t[1]):
+            amt = 19 * K * (-a_) if a_ < 0 else -8 * K * a_
+            f = warp_mask(f, own, y0, fbot, amt, 1.2)
+        # 팔은 반대 다리와 함께 앞으로
+        f = warp_mask(f, armR, sy, ya, 12 * K * max(0, aL), 0.8)
+        f = warp_mask(f, armL, sy, ya, 12 * K * max(0, aR), 0.8)
+        # 두 발이 벌어질 때 몸이 살짝 내려가고, 모일 때 올라가요
+        f = bob(f, -3 * K * (1 - abs(np.sin(ph))), y0)
+        f = sway(f, 1.8 * K * np.sin(ph), y0)
         out.append(f)
     return out
 
