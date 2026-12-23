@@ -323,7 +323,7 @@ function arm(side,p,col,sleeve,hand,sx,anim){
 }
 /* ---------- 동근무복 캐릭터 (스프라이트 애니메이션) ---------- */
 const ANIM={attention:{src:'attention.webp',d:[250,250,250,250]},parade_rest:{src:'parade_rest.webp',d:[180,120,120,180,180,300],once:1},
-  salute:{src:'salute.webp',d:[120,120,120,180,180,180,120,220]},march:{src:'march.webp',d:[110,110,110,110,110,110,110,110]},back:{src:'back.webp',d:[250,250,250,250]},walkf:{src:'walkf.webp',d:[105,105,105,105,105,105,105,105]},walkb:{src:'walkb.webp',d:[105,105,105,105,105,105,105,105]},side:{src:'side.webp',d:[1000]}};
+  salute:{src:'salute.webp',d:[120,120,120,180,180,180,120,220]},march:{src:'march.webp',d:[125,125,125,125,125,125,125,125]},back:{src:'back.webp',d:[250,250,250,250]},walkf:{src:'walkf.webp',d:[125,125,125,125,125,125,125,125]},walkb:{src:'walkb.webp',d:[125,125,125,125,125,125,125,125]},side:{src:'side.webp',d:[1000]}};
 const SPOSE={attention:'attention',side:'attention',rest:'parade_rest',salute:'salute',hips:'attention'},KIND=[['sprite','내 생도']];
 let WALK=false;
 const SOUT=[['dong','동근무복'],['winterdress','동정복'],['summer','하정복'],['flight','조종복'],['ceremonial','예복'],['combat','전투복']],BAG=[['off','없음'],['on','007 가방']],GRADE=[['1','1학년'],['2','2학년'],['3','3학년'],['4','4학년']];
@@ -335,6 +335,8 @@ const ANC=(o,anim)=>{const n=ANIM[anim].d.length,at=((OANC[o]||{}).attention||[]
 // 자세·방향을 바꿀 때 그림이 늦게 떠서 캐릭터가 잠깐 사라지지 않도록, 미리 받아서 디코딩해 둬요
 const PRE=new Set(),KEEP=[];const preload=o=>{for(const k in ANIM){const src=o==='dong'?ANIM[k].src:o+'_'+ANIM[k].src;if(PRE.has(src))continue;PRE.add(src);const im=new Image();im.src=src;if(im.decode)im.decode().catch(()=>{});KEEP.push(im)}};
 setTimeout(()=>{try{['dong','winterdress','summer','flight','ceremonial','combat'].forEach(preload)}catch(e){}},2500);
+// 지금 시각에 맞는 장면 (다시 그려도 걷기 장면이 처음으로 돌아가지 않게)
+const frameAt=A=>{const tot=A.d.reduce((x,y)=>x+y,0);let m=performance.now()%tot,i=0;while(i<A.d.length-1&&m>=A.d[i]){m-=A.d[i];i++}return i};
 const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{salute:4,parade_rest:5}[anim]||0:0,o=SOUT.some(([k])=>k===out)?out:'dong',src=o==='dong'?A.src:o+'_'+A.src;preload(o);
   let ov='';if(o==='combat'){const g=[1,2,3,4].includes(+grade)?+grade:1,an=anim==='back'||anim==='walkb'?[]:ANC('combat',anim);an.forEach((p,i)=>{if(p.cap){const[x,y,w]=p.cap;ov+=`<image href="rank_${g}.png" x="${(i*160+x).toFixed(1)}" y="${y}" width="${w}" height="${w}"/>`}
     if(p.collar){const[[ax,ay],[bx,by],w]=p.collar;ov+=`<image href="rank_${g}.png" x="${(i*160+ax).toFixed(1)}" y="${ay}" width="${w}" height="${w}"/><image href="rank_${g}.png" x="${(i*160+bx).toFixed(1)}" y="${by}" width="${w}" height="${w}"/>`}})}
@@ -343,7 +345,7 @@ const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{sa
   if(bag==='on'&&!['parade_rest','back','side','walkb'].includes(anim)){ANC(OANC[o]?o:'dong',anim).forEach((p,i)=>{if(!p.hand)return;const[hx,hy]=p.hand;ov+=`<image href="briefcase.png" x="${(i*160+hx-15).toFixed(1)}" y="${(hy-4).toFixed(1)}" width="30" height="36.7"/>`})}
   if(ceq&&['dong','winterdress','summer'].includes(o))ov+=chestOv(ceq,anim);
   ov+=faceOv(ex||{},anim);
-  const once=A.once&&!still,f0=once&&T0now()-T0[anim]>A.d.reduce((x,y)=>x+y,0)?A.d.length-1:f;
+  const once=A.once&&!still,f0=once&&T0now()-T0[anim]>A.d.reduce((x,y)=>x+y,0)?A.d.length-1:(!still&&!once?frameAt(A):f);
   return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="-157" width="92.3" height="161.6" viewBox="${f0*160} 0 160 280" overflow="hidden"><image href="${src}" width="${A.d.length*160}" height="280"/>${ov}</svg></g>`};
 // 열중 쉬어: 한 번 동작한 뒤 마지막 자세로 멈춰서 숨쉬듯 살짝만 움직여요
 const T0now=()=>typeof performance!=='undefined'?performance.now():0,T0={parade_rest:T0now()};
