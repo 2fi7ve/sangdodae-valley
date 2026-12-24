@@ -86,5 +86,8 @@ for kind in ['dong', 'ceremonial', 'combat', 'winterdress', 'summer', 'flight']:
     pre = '' if kind == 'dong' else kind + '_'
     for srcn, outn in (('attention', 'walkf'), ('back', 'walkb')):
         f0 = ld(pre + srcn)[:, :FW]
-        fr = frames(f0, geo, outn == 'walkb')
+        FH = f0.shape[0]; off = FH - 560
+        g2 = (geo[0], geo[1] + off, geo[2], geo[3], geo[4] + off, geo[5] + off)
+        fr = frames(f0, g2, outn == 'walkb')
+        FH = 560
         Image.fromarray(np.concatenate(fr, 1).astype(np.uint8)).save(f'{REPO}/{pre}{outn}.webp', quality=92, method=6)

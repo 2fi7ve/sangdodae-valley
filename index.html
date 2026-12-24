@@ -336,6 +336,8 @@ const ANC=(o,anim)=>{const n=ANIM[anim].d.length,at=((OANC[o]||{}).attention||[]
 const PRE=new Set(),KEEP=[];const preload=o=>{for(const k in ANIM){const src=o==='dong'?ANIM[k].src:o+'_'+ANIM[k].src;if(PRE.has(src))continue;PRE.add(src);const im=new Image();im.src=src;if(im.decode)im.decode().catch(()=>{});KEEP.push(im)}};
 setTimeout(()=>{try{['dong','winterdress','summer','flight','ceremonial','combat'].forEach(preload)}catch(e){}},2500);
 // 지금 시각에 맞는 장면 (다시 그려도 걷기 장면이 처음으로 돌아가지 않게)
+// 예복은 예모 깃털이 프레임 위로 넘쳐서, 시트 위쪽에 여백(160 좌표로 56)을 둬요
+const OPAD={ceremonial:56},PADA={attention:1,parade_rest:1,salute:1,walkf:1};
 const frameAt=A=>{const tot=A.d.reduce((x,y)=>x+y,0);let m=performance.now()%tot,i=0;while(i<A.d.length-1&&m>=A.d[i]){m-=A.d[i];i++}return i};
 const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{salute:4,parade_rest:5}[anim]||0:0,o=SOUT.some(([k])=>k===out)?out:'dong',src=o==='dong'?A.src:o+'_'+A.src;preload(o);
   let ov='';if(o==='combat'){const g=[1,2,3,4].includes(+grade)?+grade:1,an=anim==='back'||anim==='walkb'?[]:ANC('combat',anim);an.forEach((p,i)=>{if(p.cap){const[x,y,w]=p.cap;ov+=`<image href="rank_${g}.png" x="${(i*160+x).toFixed(1)}" y="${y}" width="${w}" height="${w}"/>`}
@@ -346,7 +348,8 @@ const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{sa
   if(ceq&&['dong','winterdress','summer'].includes(o))ov+=chestOv(ceq,anim);
   ov+=faceOv(ex||{},anim);
   const once=A.once&&!still,f0=once&&T0now()-T0[anim]>A.d.reduce((x,y)=>x+y,0)?A.d.length-1:(!still&&!once?frameAt(A):f);
-  return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="-157" width="92.3" height="161.6" viewBox="${f0*160} 0 160 280" overflow="hidden"><image href="${src}" width="${(A.n||A.d.length)*160}" height="280"/>${ov}</svg></g>`};
+  const pad=OPAD[o]&&PADA[anim]?OPAD[o]:0,sc=161.6/280;
+  return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}" data-vy="${-pad}" data-vh="${280+pad}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="${(-157-pad*sc).toFixed(2)}" width="92.3" height="${(161.6+pad*sc).toFixed(2)}" viewBox="${f0*160} ${-pad} 160 ${280+pad}" overflow="hidden"><image href="${src}" y="${-pad}" width="${(A.n||A.d.length)*160}" height="${280+pad}"/>${ov}</svg></g>`};
 // 열중 쉬어: 한 번 동작한 뒤 마지막 자세로 멈춰서 숨쉬듯 살짝만 움직여요
 const T0now=()=>typeof performance!=='undefined'?performance.now():0,T0={parade_rest:T0now()};
 const replay=an=>{T0[an]=T0now()};
@@ -354,7 +357,7 @@ const replay=an=>{T0[an]=T0now()};
     let held=-1;if(A.once){m=t-(+el.dataset.t0||0);const done=m>=tot;if(el.parentNode&&el.parentNode.classList)el.parentNode.classList.toggle('breathe',done);if(done){if(A.hold)held=A.hold[Math.floor((m-tot)/A.hd)%A.hold.length];m=tot-1}}
     // 경례처럼 멈춘 뒤에도 차렷처럼 살짝 움직이는 자세는 hold 장면을 천천히 돌려요
     if(held>=0)i=held;else while(m>=A.d[i]){m-=A.d[i];i++}
-    const vb=`${i*160} 0 160 280`;if(el.getAttribute('viewBox')!==vb)el.setAttribute('viewBox',vb)}requestAnimationFrame(tick)};if(!RM&&typeof requestAnimationFrame==='function')requestAnimationFrame(tick)}
+    const vb=`${i*160} ${el.dataset.vy||0} 160 ${el.dataset.vh||280}`;if(el.getAttribute('viewBox')!==vb)el.setAttribute('viewBox',vb)}requestAnimationFrame(tick)};if(!RM&&typeof requestAnimationFrame==='function')requestAnimationFrame(tick)}
 // 동근무복 캐릭터 왼쪽 가슴(화면 오른쪽)에 다는 약장·윙, 오른쪽 주머니의 휘장 (프레임 좌표)
 const FACE={"attention":[{"e":[[63.1,107.7,15.5,17.0],[97.2,108.1,14.0,16.5]],"m":[80.1,122.6],"s":0},{"e":[[63.1,107.7,15.5,17.0],[96.9,108.0,13.5,15.5]],"m":[80.0,122.2],"s":0},{"e":[[63.0,107.5,15.5,17.5],[96.8,108.0,14.0,15.5]],"m":[79.9,122.3],"s":0},{"e":[[62.9,107.5,15.0,17.5],[97.2,107.7,14.0,16.0]],"m":[80.1,122.4],"s":0}],"parade_rest":[{"e":[[65.1,122.5,13.5,15.0],[95.5,122.5,12.5,14.5]],"m":[80.3,135.5],"s":0},{"e":[[66.2,122.5,13.0,14.5],[96.3,122.5,12.0,14.5]],"m":[81.2,135.2],"s":0},{"e":[[64.6,122.0,13.5,14.5],[94.3,121.9,12.0,14.5]],"m":[79.5,134.7],"s":0},{"e":[[66.1,121.9,13.5,14.5],[96.3,122.0,12.0,14.0]],"m":[81.2,134.5],"s":0},{"e":[[66.8,121.0,13.0,15.0],[96.9,120.9,12.0,14.5]],"m":[81.8,133.9],"s":0},{"e":[[65.4,120.0,13.5,14.5],[95.7,119.8,12.0,14.5]],"m":[80.6,132.6],"s":0}],"salute":[{"e":[[67.2,126.2,13.0,14.5],[96.4,126.2,12.0,14.0]],"m":[81.8,138.7],"s":0},{"e":[[68.9,126.2,13.0,14.5],[97.3,126.1,12.0,14.0]],"m":[83.1,138.7],"s":0},{"e":[[70.6,126.0,12.5,14.5],[99.0,126.0,11.5,14.5]],"m":[84.8,138.8],"s":0},{"e":[[73.3,126.1,12.5,14.5],[101.9,126.1,11.5,13.5]],"m":[87.8,138.7],"s":0},{"e":[[72.6,126.9,12.5,14.5],[101.2,126.9,12.0,14.0]],"m":[87.1,139.5],"s":0},{"e":[[72.4,125.7,12.5,14.5],[101.0,125.7,11.5,14.0]],"m":[86.9,138.3],"s":0},{"e":[[70.4,127.1,12.5,14.5],[98.7,126.9,11.0,13.5]],"m":[84.6,139.3],"s":0},{"e":[[71.0,127.0,12.5,14.5],[99.4,126.9,11.5,14.0]],"m":[85.2,139.5],"s":0}],"march":[{"e":[[59.3,130.0,11.0,14.5]],"m":[56.6,143.8],"s":1},{"e":[[57.0,129.4,11.0,14.0]],"m":[54.3,142.7],"s":1},{"e":[[57.5,131.2,10.5,14.0]],"m":[54.9,144.5],"s":1},{"e":[[57.6,130.2,10.5,14.0]],"m":[54.9,143.5],"s":1},{"e":[[61.5,131.1,10.5,14.0]],"m":[58.9,144.4],"s":1},{"e":[[58.5,129.4,10.5,14.0]],"m":[55.9,142.7],"s":1},{"e":[[57.4,130.2,10.5,14.5]],"m":[54.7,144.0],"s":1},{"e":[[56.4,129.5,10.5,14.5]],"m":[53.7,143.3],"s":1}],"side":[{"e":[[57.6,130.2,10.5,14.0]],"m":[54.9,143.5],"s":1}]};
 // 표정: 눈·눈썹·입·볼터치·효과를 프레임 좌표에 그려요
