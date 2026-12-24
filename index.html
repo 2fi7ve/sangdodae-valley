@@ -542,6 +542,12 @@ function lights(){
   pts.forEach((p,i)=>{if(i%2)return;const c=cols[i/2%4];s+=(S.room.night?`<circle cx="${p[0]}" cy="${p[1]+3}" r="9" fill="${c}" opacity=".35"/>`:'')+`<circle cx="${p[0]}" cy="${p[1]+3}" r="3.6" fill="${c}"/>`});
   return s;
 }
+// 이웃 방에 놀러 갔을 때 내 캐릭터 (크기 100%로 고정, 방 주인 옆에 서요)
+function visitor(){const cl=v=>Math.min(158,Math.max(12,v));let vx=cl(S.me.x+34),vy=cl(S.me.y-6);if(Math.abs(vx-S.me.x)<20)vx=cl(S.me.x-34);
+  const[x,y]=P(vx,vy),nm=String((MY.card&&MY.card.name)||MY.name||'나').trim().slice(0,12)||'나',tw=[...nm].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?11:6.6),0)+40;
+  let s=`<g data-id="visitor" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g transform="scale(.6,.6)">${avatar({...MY.av,dir:'front',walk:false,eq:MY.eq||{}})}</g>`;
+  s+=`<rect x="${-tw/2}" y="6" width="${tw}" height="17" rx="8.5" fill="#ff5c8a" opacity=".9"/><text y="18" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Noto Sans KR,sans-serif">${esc(nm)} (나)</text></g>`;
+  return{k:vx+vy+4,s}}
 function me(selMe){
   const[x,y]=P(S.me.x,S.me.y),t=S.status.trim(),nm=S.name.trim()||'나';
   const tw=s=>[...s].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?11:6.6),0);
@@ -558,7 +564,7 @@ function rackHTML(){if(!ribbonsOn())return'';const eq=S.eq||{},R=MED.filter(m=>m
   if(!R.length)return'';const f=R.length%3;return(f?`<div class="full">${R.slice(0,f).map(sv).join('')}</div>`:'')+R.slice(f).map(sv).join('')}
 function roomBody(){
   const D=defs(),R=S.room;let s=walls();
-  const list=[...S.items.map(i=>({k:i.t==='rug'||i.t==='runway'?-1e4+i.x+i.y:i.x+i.y,s:`<g data-id="${i.id}">${drawItem(i,String(i.id)===sel)}</g>`})),{k:S.me.x+S.me.y+4,s:me(sel==='me')}];
+  const list=[...S.items.map(i=>({k:i.t==='rug'||i.t==='runway'?-1e4+i.x+i.y:i.x+i.y,s:`<g data-id="${i.id}">${drawItem(i,String(i.id)===sel)}</g>`})),{k:S.me.x+S.me.y+4,s:me(sel==='me')}];if(VIS&&MY&&MY.av){const v=visitor();list.push({k:v.k,s:v.s})}
   s+=list.sort((a,b)=>a.k-b.k).map(o=>o.s).join('');
   if(R.night){s+=`<polygon points="${ps([P(0,170,170),P(0,0,170),P(170,0,170),P(170,0,0),P(170,170,-10),P(0,170,-10)])}" fill="#141a4a" opacity=".42" pointer-events="none"/>`;
     S.items.filter(i=>i.t==='lamp').forEach(i=>{OX=i.x;OY=i.y;ROT=0;const[a,b]=L(0,0,50);s+=`<circle cx="${a}" cy="${b}" r="75" fill="url(#glow)" pointer-events="none"/>`})}
