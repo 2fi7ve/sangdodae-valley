@@ -603,7 +603,7 @@ svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if
 svg.addEventListener('wheel',e=>{if(VIS||!sel)return;const o=obj(sel);if(!o)return;e.preventDefault();o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)*(e.deltaY<0?1.06:1/1.06)))*100)/100;render();clearTimeout(wT);wT=setTimeout(save,400)},{passive:false});let wT;
 svg.addEventListener('pointermove',e=>{if(drag&&sel==='me'&&!WALK){WALK=true}if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);{const nx=clamp(x+drag.dx),ny=clamp(y+drag.dy);if(sel==='me')faceDir(o,nx-o.x,ny-o.y);o.x=nx;o.y=ny}render()});
-const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;FACC.x=FACC.y=0;replay('parade_rest');replay('salute');setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;FACC.x=FACC.y=0;replay('parade_rest');if(S.av&&S.av.pose==='salute'){S.me.d='front';replay('salute')}setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 // 방향 바꾸기: 최근 움직임을 모아서 판단하고, 지금 방향을 조금 더 유지해서 흔들리지 않게 해요
 const FACC={x:0,y:0};const faceDir=(o,dx,dy)=>{FACC.x=FACC.x*.75+(dx-dy);FACC.y=FACC.y*.75+(dx+dy)/2;const sx=FACC.x,sy=FACC.y,ax=Math.abs(sx),ay=Math.abs(sy);if(ax<.6&&ay<.6)return;
   const cur=o.d||'front',bias=1.35;let nd;if(cur==='side')nd=ay>ax*bias?(sy<0?'back':'front'):'side';else nd=ax>ay*bias?'side':(sy<0?'back':'front');
@@ -616,7 +616,7 @@ const FACC={x:0,y:0};const faceDir=(o,dx,dy)=>{FACC.x=FACC.x*.75+(dx-dy);FACC.y=
     const n=Math.hypot(dx,dy);if(n){SPD=Math.min(1,SPD+dt*6);const v=62*SPD*dt/n;S.me.x=clamp(S.me.x+dx*v);S.me.y=clamp(S.me.y+dy*v);faceDir(S.me,dx,dy);WALK=true;render()}raf=requestAnimationFrame(step)};
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!KEYS[k]||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||blocked())return;e.preventDefault();
     if(!held.has(k)){held.add(k);if(!raf){last=0;raf=requestAnimationFrame(step)}}});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){SPD=0;FACC.x=FACC.y=0;WALK=false;replay('parade_rest');replay('salute');render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){SPD=0;FACC.x=FACC.y=0;WALK=false;replay('parade_rest');if(S.av&&S.av.pose==='salute'){S.me.d='front';replay('salute')}render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
   addEventListener('blur',()=>{if(held.size){held.clear();save()}});}
 
 /* ---------- panels and shop ---------- */
