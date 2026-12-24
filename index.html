@@ -586,7 +586,7 @@ function render(){
 function setView(v){VIEW=v;sel=null;$('#vRoom').setAttribute('aria-pressed',v==='room');$('#vTown').setAttribute('aria-pressed',v==='town');render()}
 const obj=id=>id==='me'?S.me:S.items.find(i=>String(i.id)===id);
 const szc=o=>`<span class="szc"><button class="btn g" data-act="smaller" aria-label="작게">−</button><span>${Math.round((o.s||1)*100)}%</span><button class="btn g" data-act="bigger" aria-label="크게">+</button></span>`;
-function bar(){if(VIEW==='town'&&!VIS){$('#bar').innerHTML='<span>이웃 방을 누르면 크게 구경할 수 있어요. 가운데 내 방을 누르면 돌아가요.</span>';return}
+function bar(){if(VIEW==='town'&&!VIS){$('#bar').innerHTML='<span>이웃 방을 누르면 그 사람 방으로 놀러 가요. 가운데 내 방을 누르면 돌아가요.</span>';return}
   const o=sel&&obj(sel);
   $('#bar').innerHTML=!o?`<span>가구나 아바타를 끌어서 옮겨 보세요. 누른 뒤 두 손가락을 벌리거나 오므리면 크기가 바뀌어요. 키보드에서는 WASD나 방향키로 아바타가 걸어요.</span>`:sel==='me'?`<b>${esc(S.name||'나')}</b>${szc(S.me)}<button class="btn g" data-act="flip">좌우 반전</button><button class="btn" data-act="edit">아바타 꾸미기</button>`:
    `<b>${NAMES[o.t]}</b>${szc(o)}<span class="szc"><button class="btn g" data-act="rotL" aria-label="왼쪽으로 돌리기">↺</button><span>${ang(o)}°</span><button class="btn g" data-act="rotR" aria-label="오른쪽으로 돌리기">↻</button></span><button class="btn g" data-act="color">색 바꾸기</button><button class="btn" data-act="del">빼기</button>`;
@@ -596,7 +596,7 @@ function world(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const
 const clamp=v=>Math.max(12,Math.min(158,v));
 const PT=new Map();let pinch=null;const pdist=()=>{const[a,b]=[...PT.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
 svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if(nb&&!VIS&&!PT.size){visit(nb.dataset.nb);return}if(VIS)return;
-  if(VIEW==='town'){if(e.target.closest('[data-home]'))setView('room');else if(e.target.closest('[data-empty]')){$('#q').focus();toast('위 검색창에서 이름을 찾아 "이웃 추가"를 눌러 주세요')}return}
+  if(VIEW==='town'){const nb=e.target.closest('[data-nb]');if(nb&&!VIS){const id=nb.getAttribute('data-nb');if(NBD[id]||RES[id])visit(id);else toast('이 방을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요');return}if(e.target.closest('[data-home]'))setView('room');else if(e.target.closest('[data-empty]')){$('#q').focus();toast('위 검색창에서 이름을 찾아 "이웃 추가"를 눌러 주세요')}return}
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(er){}
   if(PT.size===2&&sel){const o=obj(sel);if(o){pinch={d0:pdist(),s0:o.s||1};drag=null;return}}
   if(PT.size>1)return;const g=e.target.closest('[data-id]');if(!g){sel=null;render();return}
