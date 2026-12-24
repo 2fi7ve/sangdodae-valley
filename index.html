@@ -223,7 +223,7 @@ const DEF={name:'모모',status:'방 꾸미는 중',av:{skin:0,hair:'bob',hairC:
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.av){S={...S,...d,av:{...S.av,...d.av},room:{...S.room,...d.room,deco:{...S.room.deco,...(d.room||{}).deco}}}}}catch(e){}
-let VIS=null,MY=null;
+let VIS=null,MY=null,VME=null;
 const save=()=>{if(VIS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedPub()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function shade(h,f){const n=parseInt(h.slice(1),16),t=f<0?0:255,k=Math.abs(f),m=v=>Math.round(v+(t-v)*k).toString(16).padStart(2,'0');return'#'+m(n>>16)+m(n>>8&255)+m(n&255)}
@@ -543,9 +543,10 @@ function lights(){
   return s;
 }
 // 이웃 방에 놀러 갔을 때 내 캐릭터 (크기 100%로 고정, 방 주인 옆에 서요)
-function visitor(){const cl=v=>Math.min(158,Math.max(12,v));let vx=cl(S.me.x+34),vy=cl(S.me.y-6);if(Math.abs(vx-S.me.x)<20)vx=cl(S.me.x-34);
+function vme(){if(!VME){const cl=v=>Math.min(158,Math.max(12,v));let vx=cl(S.me.x+34),vy=cl(S.me.y-6);if(Math.abs(vx-S.me.x)<20)vx=cl(S.me.x-34);VME={x:vx,y:vy,d:'front',f:false}}return VME}
+function visitor(){const V=vme(),vx=V.x,vy=V.y;
   const[x,y]=P(vx,vy),nm=String((MY.card&&MY.card.name)||MY.name||'나').trim().slice(0,12)||'나',tw=[...nm].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?11:6.6),0)+40;
-  let s=`<g data-id="visitor" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><g transform="scale(.6,.6)">${avatar({...MY.av,dir:'front',walk:false,eq:MY.eq||{}})}</g>`;
+  let s=`<g data-id="visitor" transform="translate(${x.toFixed(1)},${y.toFixed(1)})" style="cursor:grab"><g transform="scale(${V.f&&V.d==='side'?-.6:.6},.6)">${avatar({...MY.av,dir:V.d||'front',walk:WALK&&!!VIS,eq:MY.eq||{}})}</g>`;
   s+=`<rect x="${-tw/2}" y="6" width="${tw}" height="17" rx="8.5" fill="#ff5c8a" opacity=".9"/><text y="18" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Noto Sans KR,sans-serif">${esc(nm)} (나)</text></g>`;
   return{k:vx+vy+4,s}}
 function me(selMe){
@@ -590,7 +591,7 @@ function render(){
   $('#scene').innerHTML=s;{const c=S.card||{};$('#idn').textContent=c.name||'';$('#idnum').textContent=c.num?'교번 '+c.num:'';$('#iddept').textContent=c.dept||'';$('#idco').textContent=c.co?c.co+(/중대$/.test(c.co)?'':' 중대'):'';$('#idc').hidden=!(c.name||c.num||c.co||c.dept)}$('#rack').innerHTML=rackHTML();$('#stage').classList.toggle('night',R.night);$('#stage').style.background=R.night?'':'radial-gradient(circle at 50% 25%,#ffffffaa,transparent 55%),'+(BG[R.bg]||BG[0]);$('#prev').innerHTML=`<g class="bob">${avatar(S.av)}</g>`;bar();
 }
 function setView(v){VIEW=v;sel=null;$('#vRoom').setAttribute('aria-pressed',v==='room');$('#vTown').setAttribute('aria-pressed',v==='town');render()}
-const obj=id=>id==='me'?S.me:S.items.find(i=>String(i.id)===id);
+const obj=id=>id==='me'?S.me:id==='visitor'?vme():S.items.find(i=>String(i.id)===id);
 const szc=o=>`<span class="szc"><button class="btn g" data-act="smaller" aria-label="작게">−</button><span>${Math.round((o.s||1)*100)}%</span><button class="btn g" data-act="bigger" aria-label="크게">+</button></span>`;
 function bar(){if(VIEW==='town'&&!VIS){$('#bar').innerHTML='<span>이웃 방을 누르면 그 사람 방으로 놀러 가요. 가운데 내 방을 누르면 돌아가요.</span>';return}
   const o=sel&&obj(sel);
@@ -601,29 +602,31 @@ const svg=$('#room');
 function world(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse()),a=q.x-200,b=2*(q.y-200);return[(a+b)/2,(b-a)/2]}
 const clamp=v=>Math.max(12,Math.min(158,v));
 const PT=new Map();let pinch=null;const pdist=()=>{const[a,b]=[...PT.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
-svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if(nb&&!VIS&&!PT.size){visit(nb.dataset.nb);return}if(VIS)return;
+svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if(nb&&!VIS&&!PT.size){visit(nb.dataset.nb);return}if(VIS){const vg=e.target.closest('[data-id="visitor"]');if(!vg||!MY)return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(er){}sel='visitor';const o=vme(),[x,y]=world(e);drag={dx:o.x-x,dy:o.y-y};return}
   if(VIEW==='town'){const nb=e.target.closest('[data-nb]');if(nb&&!VIS){const id=nb.getAttribute('data-nb');if(NBD[id]||RES[id])visit(id);else toast('이 방을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요');return}if(e.target.closest('[data-home]'))setView('room');else if(e.target.closest('[data-empty]')){$('#q').focus();toast('위 검색창에서 이름을 찾아 "이웃 추가"를 눌러 주세요')}return}
   PT.set(e.pointerId,{x:e.clientX,y:e.clientY});try{svg.setPointerCapture(e.pointerId)}catch(er){}
   if(PT.size===2&&sel){const o=obj(sel);if(o){pinch={d0:pdist(),s0:o.s||1};drag=null;return}}
   if(PT.size>1)return;const g=e.target.closest('[data-id]');if(!g){sel=null;render();return}
   sel=g.dataset.id;const o=obj(sel),[x,y]=world(e);drag={dx:o.x-x,dy:o.y-y};render()});
 svg.addEventListener('wheel',e=>{if(VIS||!sel)return;const o=obj(sel);if(!o)return;e.preventDefault();o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)*(e.deltaY<0?1.06:1/1.06)))*100)/100;render();clearTimeout(wT);wT=setTimeout(save,400)},{passive:false});let wT;
-svg.addEventListener('pointermove',e=>{if(drag&&sel==='me'&&!WALK){WALK=true}if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);{const nx=clamp(x+drag.dx),ny=clamp(y+drag.dy);if(sel==='me')faceDir(o,nx-o.x,ny-o.y);o.x=nx;o.y=ny}render()});
-const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;FACC.x=FACC.y=0;replay('parade_rest');if(S.av&&S.av.pose==='salute'){S.me.d='front';replay('salute')}setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+svg.addEventListener('pointermove',e=>{if(drag&&(sel==='me'||sel==='visitor')&&!WALK){WALK=true}if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);{const nx=clamp(x+drag.dx),ny=clamp(y+drag.dy);if(sel==='me'||sel==='visitor')faceDir(o,nx-o.x,ny-o.y);o.x=nx;o.y=ny}render()});
+const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;FACC.x=FACC.y=0;replay('parade_rest');stopFace();setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;if(!VIS)save()}if(!PT.size&&drag){drag=null;if(VIS)sel=null;else save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 // 방향 바꾸기: 최근 움직임을 모아서 판단하고, 지금 방향을 조금 더 유지해서 흔들리지 않게 해요
-const FACC={x:0,y:0};const faceDir=(o,dx,dy)=>{FACC.x=FACC.x*.75+(dx-dy);FACC.y=FACC.y*.75+(dx+dy)/2;const sx=FACC.x,sy=FACC.y,ax=Math.abs(sx),ay=Math.abs(sy);if(ax<.6&&ay<.6)return;
+const FACC={x:0,y:0};// 멈췄을 때: 경례 자세면 앞을 보고 다시 경례 (놀러 간 방에서는 내 캐릭터)
+const stopFace=()=>{const av=VIS?(MY&&MY.av):S.av,o=VIS?vme():S.me;if(av&&av.pose==='salute'){o.d='front';replay('salute')}};
+const faceDir=(o,dx,dy)=>{FACC.x=FACC.x*.75+(dx-dy);FACC.y=FACC.y*.75+(dx+dy)/2;const sx=FACC.x,sy=FACC.y,ax=Math.abs(sx),ay=Math.abs(sy);if(ax<.6&&ay<.6)return;
   const cur=o.d||'front',bias=1.35;let nd;if(cur==='side')nd=ay>ax*bias?(sy<0?'back':'front'):'side';else nd=ax>ay*bias?'side':(sy<0?'back':'front');
   o.d=nd;if(nd==='side'&&ax>.3)o.f=sx<0};
 /* ---------- 키보드로 아바타 움직이기 (WASD · 방향키) ---------- */
 {let SPD=0;const KEYS={w:[-1,-1],arrowup:[-1,-1],s:[1,1],arrowdown:[1,1],a:[-1,1],arrowleft:[-1,1],d:[1,-1],arrowright:[1,-1]},held=new Set();let last=0,raf=0,mvT;
   const typing=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);
-  const blocked=()=>VIS||VIEW==='town'||!$('#login').hidden||!$('#join').hidden;
+  const blocked=()=>(VIS&&!MY)||(VIEW==='town'&&!VIS)||!$('#login').hidden||!$('#join').hidden;
   const step=ts=>{if(!held.size||blocked()){raf=0;return}const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;let dx=0,dy=0;for(const k of held){dx+=KEYS[k][0];dy+=KEYS[k][1]}
-    const n=Math.hypot(dx,dy);if(n){SPD=Math.min(1,SPD+dt*6);const v=62*SPD*dt/n;S.me.x=clamp(S.me.x+dx*v);S.me.y=clamp(S.me.y+dy*v);faceDir(S.me,dx,dy);WALK=true;render()}raf=requestAnimationFrame(step)};
+    const n=Math.hypot(dx,dy);if(n){SPD=Math.min(1,SPD+dt*6);const v=62*SPD*dt/n,o=VIS?vme():S.me;o.x=clamp(o.x+dx*v);o.y=clamp(o.y+dy*v);faceDir(o,dx,dy);WALK=true;render()}raf=requestAnimationFrame(step)};
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!KEYS[k]||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||blocked())return;e.preventDefault();
     if(!held.has(k)){held.add(k);if(!raf){last=0;raf=requestAnimationFrame(step)}}});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){SPD=0;FACC.x=FACC.y=0;WALK=false;replay('parade_rest');if(S.av&&S.av.pose==='salute'){S.me.d='front';replay('salute')}render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){SPD=0;FACC.x=FACC.y=0;WALK=false;replay('parade_rest');stopFace();render();if(!VIS){clearTimeout(mvT);mvT=setTimeout(save,300)}}});
   addEventListener('blur',()=>{if(held.size){held.clear();save()}});}
 
 /* ---------- panels and shop ---------- */
@@ -817,7 +820,7 @@ $('#srch').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q'
     hits.forEach(d=>RES[d.id]=d.data());
     out.innerHTML=hits.length?hits.map(d=>{const v=d.data();const isMe=d.id===UID,isNb=(S.nb||[]).includes(d.id);return`<div class="rrow"><button data-visit="${esc(d.id)}"><b>${esc(String(v.name||v.nick||'이름 없음'))}${d.id===UID?' (나)':''}</b><span>${esc([v.dept?String(v.dept):'',v.co?String(v.co)+(/중대$/.test(String(v.co))?'':' 중대'):'',v.num?'교번 '+String(v.num):''].filter(Boolean).join(' · '))}</span></button>${isMe?'':`<button class="nbadd" data-nbadd="${esc(d.id)}" ${isNb?'disabled':''}>${isNb?'이웃':'이웃 추가'}</button>`}</div>`}).join(''):`<p class="note">그 이름으로 공개된 방이 없어요. (지금 공개된 방 ${snap.docs.length}개)</p>`}
   catch(err){out.innerHTML='<p class="note">검색하지 못했어요 ('+esc(String(err&&err.code||'unknown'))+'). '+(err&&err.code==='permission-denied'?'Firebase 보안 규칙을 확인해 주세요.':'잠시 뒤 다시 해 보세요.')+'</p>'}});
-function visit(id){const v=RES[id]||NBD[id];if(!v||!v.st)return;setTimeout(()=>loadVisitCm(id),0);if(!VIS)MY=S;S=san(v.st);if(!S.name)S.name=String(v.nick||v.name||'').slice(0,8);VIS=id;sel=null;document.body.classList.add('visiting');
+function visit(id){VME=null;const v=RES[id]||NBD[id];if(!v||!v.st)return;setTimeout(()=>loadVisitCm(id),0);if(!VIS)MY=S;S=san(v.st);if(!S.name)S.name=String(v.nick||v.name||'').slice(0,8);VIS=id;sel=null;document.body.classList.add('visiting');
   $('#vname').textContent=(String(v.name||v.nick||'이름 없음'))+'의 방';$('#visitBar').hidden=false;$('#res').innerHTML='';render();$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function goHome(){if(!VIS)return;S=MY;MY=null;VIS=null;document.body.classList.remove('visiting');$('#visitBar').hidden=true;$('#visitCm').hidden=true;render();sync()}
 let MREF=null,joinShown=false,memT=null;
