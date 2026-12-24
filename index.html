@@ -323,7 +323,7 @@ function arm(side,p,col,sleeve,hand,sx,anim){
 }
 /* ---------- 동근무복 캐릭터 (스프라이트 애니메이션) ---------- */
 const ANIM={attention:{src:'attention.webp',d:[250,250,250,250]},parade_rest:{src:'parade_rest.webp',d:[180,120,120,180,180,300],once:1},
-  salute:{src:'salute.webp',d:[120,120,120,180,180,180,120,220]},march:{src:'march.webp',d:[125,125,125,125,125,125,125,125]},back:{src:'back.webp',d:[250,250,250,250]},walkf:{src:'walkf.webp',d:[125,125,125,125,125,125,125,125]},walkb:{src:'walkb.webp',d:[125,125,125,125,125,125,125,125]},side:{src:'side.webp',d:[1000]}};
+  salute:{src:'salute.webp',d:[120,120,120,180,200],n:8,once:1},march:{src:'march.webp',d:[125,125,125,125,125,125,125,125]},back:{src:'back.webp',d:[250,250,250,250]},walkf:{src:'walkf.webp',d:[125,125,125,125,125,125,125,125]},walkb:{src:'walkb.webp',d:[125,125,125,125,125,125,125,125]},side:{src:'side.webp',d:[1000]}};
 const SPOSE={attention:'attention',side:'attention',rest:'parade_rest',salute:'salute',hips:'attention'},KIND=[['sprite','내 생도']];
 let WALK=false;
 const SOUT=[['dong','동근무복'],['winterdress','동정복'],['summer','하정복'],['flight','조종복'],['ceremonial','예복'],['combat','전투복']],BAG=[['off','없음'],['on','007 가방']],GRADE=[['1','1학년'],['2','2학년'],['3','3학년'],['4','4학년']];
@@ -346,7 +346,7 @@ const spriteC=(anim,still,out,grade,bag,ceq,ex)=>{const A=ANIM[anim],f=still?{sa
   if(ceq&&['dong','winterdress','summer'].includes(o))ov+=chestOv(ceq,anim);
   ov+=faceOv(ex||{},anim);
   const once=A.once&&!still,f0=once&&T0now()-T0[anim]>A.d.reduce((x,y)=>x+y,0)?A.d.length-1:(!still&&!once?frameAt(A):f);
-  return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="-157" width="92.3" height="161.6" viewBox="${f0*160} 0 160 280" overflow="hidden"><image href="${src}" width="${A.d.length*160}" height="280"/>${ov}</svg></g>`};
+  return`<g class="${once&&f0?'breathe':''}"><svg class="${still?'':'spr'}" data-a="${anim}"${once?` data-t0="${T0[anim]}"`:''} x="-46" y="-157" width="92.3" height="161.6" viewBox="${f0*160} 0 160 280" overflow="hidden"><image href="${src}" width="${(A.n||A.d.length)*160}" height="280"/>${ov}</svg></g>`};
 // 열중 쉬어: 한 번 동작한 뒤 마지막 자세로 멈춰서 숨쉬듯 살짝만 움직여요
 const T0now=()=>typeof performance!=='undefined'?performance.now():0,T0={parade_rest:T0now()};
 const replay=an=>{T0[an]=T0now()};
@@ -603,7 +603,7 @@ svg.addEventListener('pointerdown',e=>{const nb=e.target.closest('[data-nb]');if
 svg.addEventListener('wheel',e=>{if(VIS||!sel)return;const o=obj(sel);if(!o)return;e.preventDefault();o.s=Math.round(Math.min(2,Math.max(.5,(o.s||1)*(e.deltaY<0?1.06:1/1.06)))*100)/100;render();clearTimeout(wT);wT=setTimeout(save,400)},{passive:false});let wT;
 svg.addEventListener('pointermove',e=>{if(drag&&sel==='me'&&!WALK){WALK=true}if(PT.has(e.pointerId))PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&PT.size>=2){const o=obj(sel);if(o){o.s=Math.round(Math.min(2,Math.max(.5,pinch.s0*pdist()/pinch.d0))*100)/100;render()}return}if(!drag)return;const o=obj(sel),[x,y]=world(e);{const nx=clamp(x+drag.dx),ny=clamp(y+drag.dy);if(sel==='me')faceDir(o,nx-o.x,ny-o.y);o.x=nx;o.y=ny}render()});
-const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;FACC.x=FACC.y=0;replay('parade_rest');setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+const end=e=>{PT.delete(e.pointerId);if(WALK&&!PT.size){WALK=false;FACC.x=FACC.y=0;replay('parade_rest');replay('salute');setTimeout(render,0)}if(pinch&&PT.size<2){pinch=null;save()}if(!PT.size&&drag){drag=null;save()}};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 // 방향 바꾸기: 최근 움직임을 모아서 판단하고, 지금 방향을 조금 더 유지해서 흔들리지 않게 해요
 const FACC={x:0,y:0};const faceDir=(o,dx,dy)=>{FACC.x=FACC.x*.75+(dx-dy);FACC.y=FACC.y*.75+(dx+dy)/2;const sx=FACC.x,sy=FACC.y,ax=Math.abs(sx),ay=Math.abs(sy);if(ax<.6&&ay<.6)return;
   const cur=o.d||'front',bias=1.35;let nd;if(cur==='side')nd=ay>ax*bias?(sy<0?'back':'front'):'side';else nd=ax>ay*bias?'side':(sy<0?'back':'front');
@@ -616,7 +616,7 @@ const FACC={x:0,y:0};const faceDir=(o,dx,dy)=>{FACC.x=FACC.x*.75+(dx-dy);FACC.y=
     const n=Math.hypot(dx,dy);if(n){SPD=Math.min(1,SPD+dt*6);const v=62*SPD*dt/n;S.me.x=clamp(S.me.x+dx*v);S.me.y=clamp(S.me.y+dy*v);faceDir(S.me,dx,dy);WALK=true;render()}raf=requestAnimationFrame(step)};
   addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!KEYS[k]||typing(e.target)||e.ctrlKey||e.metaKey||e.altKey||blocked())return;e.preventDefault();
     if(!held.has(k)){held.add(k);if(!raf){last=0;raf=requestAnimationFrame(step)}}});
-  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){SPD=0;FACC.x=FACC.y=0;WALK=false;replay('parade_rest');render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
+  addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(held.delete(k)&&!held.size){SPD=0;FACC.x=FACC.y=0;WALK=false;replay('parade_rest');replay('salute');render();clearTimeout(mvT);mvT=setTimeout(save,300)}});
   addEventListener('blur',()=>{if(held.size){held.clear();save()}});}
 
 /* ---------- panels and shop ---------- */
@@ -696,7 +696,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(d.visit){visit(d.visit);return}
   if(d.nbadd){const nb=S.nb||(S.nb=[]);if(nb.includes(d.nbadd))return;if(nb.length>=6)return toast('이웃은 6명까지 둘 수 있어요. 벌집 한 바퀴가 꽉 찼어요');const v=RES[d.nbadd];if(v)NBD[d.nbadd]=v;nb.push(d.nbadd);watchNb();b.disabled=true;b.textContent='이웃';save();render();renderNb();toast(`${String((v&&(v.name||v.nick))||'이웃')}님을 이웃으로 추가했어요. "이웃 마을"에서 볼 수 있어요`);return}
   if(d.nbdel){S.nb=(S.nb||[]).filter(x=>x!==d.nbdel);if(NBU[d.nbdel]){NBU[d.nbdel]();delete NBU[d.nbdel]}delete NBD[d.nbdel];save();render();renderNb();return}if(b.id==='goHome'){goHome();return}if(VIS)return;
-  if(d.k){const[a,k]=d.k.split('.');S[a][k]=b.classList.contains('sw')?+d.v:d.v;if(d.k==='av.sex')S.av.hair=d.v==='m'?'short':'long';if(d.k==='av.kind'||d.k==='av.sout')buildPanels();if(d.k==='av.pose'){S.me.d=d.v==='side'?'side':'front';if(d.v==='rest')replay('parade_rest')}refresh();return}
+  if(d.k){const[a,k]=d.k.split('.');S[a][k]=b.classList.contains('sw')?+d.v:d.v;if(d.k==='av.sex')S.av.hair=d.v==='m'?'short':'long';if(d.k==='av.kind'||d.k==='av.sout')buildPanels();if(d.k==='av.pose'){S.me.d=d.v==='side'?'side':'front';if(d.v==='rest')replay('parade_rest');if(d.v==='salute')replay('salute')}refresh();return}
   if(b.id==='faceBtn'){faceOpen=!faceOpen;$('#faceBox').hidden=!faceOpen;b.setAttribute('aria-expanded',faceOpen);b.textContent=faceOpen?'표정 편집 닫기':'표정 편집';return}
   if(d.preset){const[eyes,brow,mouth,blush,fx]=PRESET[d.preset];Object.assign(S.av,{eyes,brow,mouth,blush,fx});refresh();return}
   if(d.dz){const ds=S.room.ds||(S.room.ds={});ds[d.dz]=Math.round(Math.min(1.8,Math.max(.5,(ds[d.dz]||1)+ +d.dd*.1))*10)/10;refresh();return}
